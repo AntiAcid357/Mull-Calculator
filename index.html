@@ -58,6 +58,13 @@ button{font:600 16px "Archivo",system-ui,sans-serif;border:2px solid var(--ink);
 .pick[aria-pressed=true]{background:var(--tape);color:var(--tapeInk);border-color:#111}
 .pickBar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .pickText{font-weight:700;font-size:17px}
+.rowCard{border:2px solid var(--rule);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--bg)}
+.rowHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.rowHead b{font-size:16px}
+.x{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--err);color:var(--err)}
+.stepper.small button{width:44px;height:44px}.stepper.small output{font-size:22px;min-width:28px}
+.capSlot:not(:empty){border-top:1px solid var(--rule);padding-top:12px;margin-top:4px}
+.fixBox{border:3px solid var(--err);border-radius:10px;padding:12px 14px;margin:6px 0}.fixBox p{margin:0 0 8px}
+.fixBtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.fixBtns .tog{min-width:110px}
 .manual{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
 .fig{position:relative;height:clamp(260px,40vw,420px);background:var(--panel);border:1px solid var(--rule);border-radius:10px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -81,7 +88,7 @@ button{font:600 16px "Archivo",system-ui,sans-serif;border:2px solid var(--ink);
 <body>
 <header>
   <h1>Window Mull Calculator</h1>
-  <p>Pick a layout, enter the opening, get every unit's order size. Mulls taken out, sizes to the nearest 1/16". <span style="opacity:.75;white-space:nowrap">Version 14 · 11/30/2026</span></p>
+  <p>Pick a layout, enter the opening, get every unit's order size. Mulls taken out, sizes to the nearest 1/16". <span style="opacity:.75;white-space:nowrap">Version 16 · 11/30/2026</span></p>
 </header>
 <main>
   <section class="card" aria-label="Measurements">
@@ -122,15 +129,11 @@ button{font:600 16px "Archivo",system-ui,sans-serif;border:2px solid var(--ink);
     </div>
 
     <h3>On top or bottom</h3>
-    <div class="togs" role="group" aria-label="Add a unit on top or bottom">
-      <button class="tog" id="topTog" aria-pressed="false">+ On top</button>
-      <button class="tog" id="botTog" aria-pressed="false">+ On bottom</button>
-    </div>
-    <div class="hint" style="margin-bottom:12px">A 1/2" mull goes between rows.</div>
-
-    <div id="topBox" hidden>
+    <div id="topRows"></div>
+    <div id="capHold" hidden>
+    <div id="capBox">
       <div class="field">
-        <span class="lbl" id="shapeLbl">Top shape</span>
+        <span class="lbl" id="shapeLbl">Shape</span>
         <div class="shapes" role="group" aria-labelledby="shapeLbl" id="shapeSeg">
           <button class="tog" data-v="rect" aria-pressed="true">Rectangle</button>
           <button class="tog" data-v="arch" aria-pressed="false">Arch</button>
@@ -139,7 +142,6 @@ button{font:600 16px "Archivo",system-ui,sans-serif;border:2px solid var(--ink);
           <button class="tog" data-v="trap" aria-pressed="false">Trapezoid</button>
         </div>
       </div>
-      <div class="field" id="topHField"><label for="topH" id="topHLbl">Top height</label><input id="topH" type="text" inputmode="decimal" placeholder="e.g. 23" autocomplete="off"><div class="hint" id="topHHint"></div></div>
       <div id="ulaBox" hidden>
         <div class="row">
           <div class="field"><label for="ulaShort" id="shortLbl">Short leg</label><input id="ulaShort" type="text" inputmode="decimal" autocomplete="off"></div>
@@ -149,29 +151,31 @@ button{font:600 16px "Archivo",system-ui,sans-serif;border:2px solid var(--ink);
       <div class="field" id="tallBox" hidden><span class="lbl" id="tallLbl">Tall side (from outside)</span>
         <div class="seg" role="group" aria-labelledby="tallLbl" id="tallSeg"><button data-v="left" aria-pressed="true">Left</button><button data-v="right" aria-pressed="false">Right</button></div>
       </div>
-      <div class="field">
-        <span class="lbl" id="overLbl">Which windows is the top over?</span>
+      <div class="field" id="pickField">
+        <span class="lbl" id="overLbl">Which windows is it over?</span>
         <div class="picks" role="group" aria-labelledby="overLbl" id="picks"></div>
         <div class="pickBar"><span id="pickText" class="pickText"></span><button id="pickAll" class="tog">All windows</button></div>
-        <div class="hint">Tap each window the top sits over. Seen from outside.</div>
+        <div class="hint">Tap each window it sits over. Seen from outside.</div>
       </div>
       <div id="oneBox" hidden>
         <div class="field">
-          <span class="lbl" id="fitLbl">Top width</span>
+          <span class="lbl" id="fitLbl">Width</span>
           <div class="seg" role="group" aria-labelledby="fitLbl" id="fitSeg">
             <button data-v="match" aria-pressed="true">Match windows</button>
             <button data-v="own" aria-pressed="false">Own size</button>
           </div>
         </div>
-        <div class="hint" style="margin:-6px 0 12px">Match lines the top up with the windows below so the trim meets.</div>
-        <div class="field" id="ownBox" hidden><label for="ownW">Top width</label><input id="ownW" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div class="hint" style="margin:-6px 0 12px">Match lines it up with the windows below so the trim meets.</div>
+        <div class="field" id="ownBox" hidden><label for="ownW">Width</label><input id="ownW" type="text" inputmode="decimal" autocomplete="off"></div>
       </div>
     </div>
-    <div class="field" id="botBox" hidden>
-      <label for="botH">Bottom window height</label>
-      <input id="botH" type="text" inputmode="decimal" placeholder="e.g. 18" autocomplete="off">
-      <div class="hint">Rectangle, full width of the opening.</div>
     </div>
+    <div class="togs" role="group" aria-label="Add rows">
+      <button class="tog" id="addTop">+ Add row on top</button>
+      <button class="tog" id="addBot">+ Add row on bottom</button>
+    </div>
+    <div class="hint" style="margin-bottom:12px">A 1/2" mull goes between rows. A row with the same number of windows as the main row lines up with it.</div>
+    <div id="botRows"></div>
   </section>
 
   <section aria-label="Results">
@@ -208,55 +212,84 @@ function fmt16(t){
   const s = num ? (whole ? whole+'-'+num+'/'+den : num+'/'+den) : String(whole);
   return (neg?'-':'')+s+'"';
 }
-/* o = {W,H,n,mode,ratio,manual,top:{shape,h,over,from,to,fit,ownW,short,mid}|null,bottom:{h}|null}; inches in, sixteenths out */
+/* o = {W,H,n,mode,ratio,manual,tops:[{h,count}],bots:[{h,count}],cap:{shape,over,from,to,fit,ownW,short,mid,tall}|null}
+   tops/bots are listed from the main row outward. cap shapes the highest top row when it has 1 window. Inches in, sixteenths out. */
 function calc(o){
   const {n} = o, w16=to16(o.W), h16=to16(o.H), m16=to16(MULL);
-  const b16 = o.bottom ? to16(o.bottom.h) : 0, base = o.bottom ? b16+m16 : 0;
+  const tops = o.tops||[], bots = o.bots||[];
   const avail = w16 - m16*(n-1);
   if(avail<=0) return {err:'The mulls take up the whole width. Check the opening width.'};
-  let widths;
+  /* exact split in 1/16ths: never rounds. Leftover 1/16ths go only to the window the user picks (fix). */
+  const split = (total, weights, fix, where, idxs)=>{
+    const sum = weights.reduce((a,b)=>a+b,0);
+    const ws = weights.map(w=>Math.floor(total*w/sum));
+    const rem = total - ws.reduce((a,b)=>a+b,0);
+    if(rem===0) return {ws};
+    if(fix==null || !(fix in ws)) return {fixNeed:{where, rem, choices:idxs||ws.map((_,i)=>i)}};
+    ws[fix] += rem; return {ws, fixed:{i:fix, rem}};
+  };
+  let widths, mainFix = null;
   if(o.mode==='ratio'){
     const ratio = n===1?[1]:o.ratio;
     if(!ratio || ratio.length!==n || ratio.some(r=>!(r>0))) return {err:'The ratio needs '+n+' numbers above 0, one per window.'};
-    const sum = ratio.reduce((a,b)=>a+b,0);
-    widths = ratio.map(r=>avail*r/sum);
+    const r = split(avail, ratio, o.fix, 'main'); if(r.fixNeed) return r; widths = r.ws; mainFix = r.fixed||null;
   } else if(o.mode==='manual'){
     const fixed = o.manual.map(v=>v==null?null:to16(v));
-    const used = fixed.reduce((a,v)=>a+(v||0),0), blanks = fixed.filter(v=>v==null).length, left = avail-used;
-    if(blanks && left<=0) return {err:'The widths you set use up the whole opening, leaving nothing for the blank windows.'};
-    widths = fixed.map(v=>v==null?left/blanks:v);
-  } else widths = Array(n).fill(avail/n);
-  widths = widths.map(x=>Math.round(x));
+    const used = fixed.reduce((a,v)=>a+(v||0),0), blanksIdx = fixed.map((v,i)=>v==null?i:-1).filter(i=>i>=0), left = avail-used;
+    if(!blanksIdx.length){
+      if(left!==0) return {err:'Your widths plus the mulls add up to '+fmt16(used+m16*(n-1))+', but the opening is '+fmt16(w16)+'. They must match exactly. Adjust a width or leave one blank.'};
+      widths = fixed;
+    } else {
+      if(left<=0) return {err:'The widths you set use up the whole opening, leaving nothing for the blank windows.'};
+      const fx = o.fix!=null && blanksIdx.includes(o.fix) ? blanksIdx.indexOf(o.fix) : null;
+      const r = split(left, blanksIdx.map(()=>1), fx, 'main', blanksIdx); if(r.fixNeed){ r.fixNeed.choices = blanksIdx; return r; }
+      widths = fixed.slice(); blanksIdx.forEach((bi,j)=>widths[bi]=r.ws[j]);
+      if(r.fixed) mainFix = {i:blanksIdx[r.fixed.i], rem:r.fixed.rem};
+    }
+  } else { const r = split(avail, Array(n).fill(1), o.fix, 'main'); if(r.fixNeed) return r; widths = r.ws; mainFix = r.fixed||null; }
   if(widths.some(x=>x<=0)) return {err:'A window came out at zero width. Check the sizes.'};
-  let top = null, rowH = h16 - base;
-  if(o.top){
-    const t = o.top; let tw = w16, x0 = 0;
+  const xsOf = ws => { let x=0; return ws.map(w=>{const p=x; x+=w+m16; return p;}); };
+  const mainXs = xsOf(widths);
+  const build = (row,k,side)=>{
+    const c = row.count;
+    let ws, lined = false;
+    if(c===n){ ws = widths.slice(); lined = true; }
+    else if(c===1) ws = [w16];
+    let fixed = null;
+    if(c!==n && c>1){ const a = w16-m16*(c-1); if(a<=0) return {err:'Too many windows in '+side+' row '+k+'.'};
+      const r = split(a, Array(c).fill(1), row.fix, side+'-'+(k-1)); if(r.fixNeed){ r.fixNeed.label = (side==='top'?'Top':'Bottom')+' row '+k; return r; } ws = r.ws; fixed = r.fixed||null; }
+    return {h:to16(row.h), widths:ws, xs:xsOf(ws), lined, count:c, k, fixed};
+  };
+  const T = [], B = [];
+  for(let k=0;k<tops.length;k++){ const r = build(tops[k],k+1,'top'); if(r.err||r.fixNeed) return r; T.push(r); }
+  for(let k=0;k<bots.length;k++){ const r = build(bots[k],k+1,'bottom'); if(r.err||r.fixNeed) return r; B.push(r); }
+  const hi = T[T.length-1];
+  if(hi && hi.count===1 && o.cap){
+    const t = o.cap; let tw = w16, x0 = 0, picked = false;
     let i = Math.min(Math.max(t.from,1),n)-1, j = Math.min(Math.max(t.to,1),n)-1; if(j<i) [i,j]=[j,i];
-    const picked = t.over==='one' && n>1 && !(i===0 && j===n-1 && t.fit!=='own');
-    if(picked){
-      x0 = widths.slice(0,i).reduce((a,b)=>a+b,0) + m16*i;
+    if(T.length===1 && t.over==='one' && n>1 && !(i===0 && j===n-1 && t.fit!=='own')){
+      picked = true;
+      x0 = mainXs[i];
       const inner = widths.slice(i,j+1).reduce((a,b)=>a+b,0) + m16*(j-i);
       if(t.fit==='match') tw = inner;
-      else { if(!(t.ownW>0)) return {err:'Enter the top width.'}; tw = to16(t.ownW); x0 += (inner-tw)/2; }
+      else { if(!(t.ownW>0)) return {err:'Enter the width of the top piece.'}; tw = to16(t.ownW); x0 += (inner-tw)/2; }
     }
-    top = {shape:t.shape, w:tw, x0, over:picked?(i===j?'window '+(i+1):'windows '+(i+1)+'–'+(j+1)):0, tall:t.tall};
-    {
-      top.h = to16(t.h);
-      top.short = t.short>0?to16(t.short):null; top.mid = t.mid>0?to16(t.mid):null;
-      if((t.shape==='ula'||t.shape==='trap') && top.short!=null && top.short>=top.h) return {err:'The short leg must be shorter than the long leg.'};
-      if(t.shape==='peak' && top.short!=null && top.short>=top.h) return {err:'The legs must be shorter than the peak height.'};
-      if(t.shape==='trap'){ const sl = top.short!=null?top.short:top.h; top.legL = t.tall==='left'?top.h:sl; top.legR = t.tall==='left'?sl:top.h; }
-      rowH = h16 - base - m16 - top.h;
-    }
+    const cap = {shape:t.shape, tall:t.tall, over:picked?(i===j?'window '+(i+1):'windows '+(i+1)+'–'+(j+1)):0,
+      short:t.short>0?to16(t.short):null, mid:t.mid>0?to16(t.mid):null};
+    if((t.shape==='ula'||t.shape==='trap') && cap.short!=null && cap.short>=hi.h) return {err:'The short leg must be shorter than the long leg.'};
+    if(t.shape==='peak' && cap.short!=null && cap.short>=hi.h) return {err:'The legs must be shorter than the peak height.'};
+    if(t.shape==='trap'){ const sl = cap.short!=null?cap.short:hi.h; cap.legL = t.tall==='left'?hi.h:sl; cap.legR = t.tall==='left'?sl:hi.h; }
+    hi.widths=[tw]; hi.xs=[x0]; hi.cap=cap;
   }
-  if(rowH<=0) return {err:'The top/bottom units and mulls take up the whole height. Check the heights.'};
-  return {widths, height:rowH, h16, w16, m16, top, bottom: o.bottom?{w:w16,h:b16}:null,
-          total: widths.reduce((a,b)=>a+b,0)+m16*(n-1)};
+  const extra = [...T,...B].reduce((a,r)=>a+r.h+m16,0);
+  const rowH = h16 - extra;
+  if(rowH<=0) return {err:'The rows on top/bottom and their mulls take up the whole height. Check the heights.'};
+  return {widths, mainFix, xs:mainXs, height:rowH, h16, w16, m16, tops:T, bots:B, total: widths.reduce((a,b)=>a+b,0)+m16*(n-1)};
 }
 /*END*/
 
 const $ = id => document.getElementById(id);
-const S = {n:2, mode:'even', manual:[], top:false, bot:false, shape:'rect', over:'full', from:2, to:2, fit:'match', tall:'left', layout:'side'};
+const S = {n:2, mode:'even', manual:[], fix:null, tops:[], bots:[], shape:'rect', over:'full', from:2, to:2, fit:'match', tall:'left', layout:'side'};
 const ICON = {
   side:'<rect x="6" y="6" width="21" height="32"/><rect x="29" y="6" width="21" height="32"/>',
   transom:'<rect x="4" y="3" width="48" height="12"/><rect x="4" y="17" width="15" height="24"/><rect x="20.5" y="17" width="15" height="24"/><rect x="37" y="17" width="15" height="24"/>',
@@ -268,23 +301,50 @@ const ICON = {
   custom:'<rect x="6" y="6" width="44" height="32" stroke-dasharray="4 3"/><path d="M28 14v16M20 22h16" fill="none"/>'
 };
 const LAYOUTS = [
-  {id:'side', name:'Side by side', set:{n:2,top:false,bot:false}},
-  {id:'transom', name:'Transom over', set:{n:3,top:true,shape:'rect',over:'full'}},
-  {id:'arch', name:'Arch over', set:{n:3,top:true,shape:'arch',over:'full'}},
-  {id:'archmid', name:'Arch over middle', set:{n:3,top:true,shape:'arch',over:'one',from:2,to:2,fit:'match'}},
-  {id:'ula', name:'Unequal leg over', set:{n:2,top:true,shape:'ula',over:'full'}},
-  {id:'peak', name:'Peak over', set:{n:2,top:true,shape:'peak',over:'full'}},
-  {id:'trap', name:'Trapezoid over', set:{n:2,top:true,shape:'trap',over:'full'}},
+  {id:'side', name:'Side by side', set:{n:2}, top:false},
+  {id:'transom', name:'Transom over', set:{n:3,shape:'rect',over:'full'}, top:true},
+  {id:'arch', name:'Arch over', set:{n:3,shape:'arch',over:'full'}, top:true},
+  {id:'archmid', name:'Arch over middle', set:{n:3,shape:'arch',over:'one',from:2,to:2,fit:'match'}, top:true},
+  {id:'ula', name:'Unequal leg over', set:{n:2,shape:'ula',over:'full'}, top:true},
+  {id:'peak', name:'Peak over', set:{n:2,shape:'peak',over:'full'}, top:true},
+  {id:'trap', name:'Trapezoid over', set:{n:2,shape:'trap',over:'full'}, top:true},
   {id:'custom', name:'Custom', set:{}}
 ];
 $('layouts').innerHTML = LAYOUTS.map(l=>`<button class="lay" data-id="${l.id}" aria-pressed="${l.id===S.layout}"><svg viewBox="0 0 56 44" aria-hidden="true">${ICON[l.id]}</svg>${l.name}</button>`).join('');
 
 const segSet = (id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
 const defRatio = () => S.n===3?'1:2:1':Array(S.n).fill(1).join(':');
-const TOPH = {rect:['Top height',''],arch:['Arch height (rise)','Half-round: rise is half the width.'],peak:['Peak height (total height of the top)','From the bottom of the top to the point.'],ula:['Long leg (total height of the top)',''],trap:['Long leg (total height of the top)','']};
+const TOPH = {rect:['Height',''],arch:['Arch height (rise)','Half-round: rise is half the width.'],peak:['Peak height (total height)','From the bottom of the piece to the point.'],ula:['Long leg (total height)',''],trap:['Long leg (total height)','']};
+const hasCap = () => S.tops.length>0 && S.tops[S.tops.length-1].count===1;
+
+let sig = '';
+function rowCard(side,i,row,total){
+  const name = side==='top' ? (total===1?'Top row':'Top row '+(i+1)+(i===total-1?' (highest)':'')) : (total===1?'Bottom row':'Bottom row '+(i+1)+(i===total-1?' (lowest)':''));
+  const id = side+'-h-'+i;
+  return `<div class="rowCard" data-side="${side}" data-i="${i}">
+    <div class="rowHead"><b>${name}</b><button class="x" data-act="rm">Remove</button></div>
+    <div class="row">
+      <div class="field"><label for="${id}" id="${id}-l">Height</label><input id="${id}" class="rowH" type="text" inputmode="decimal" placeholder="e.g. 18" autocomplete="off"><div class="hint" id="${id}-hint"></div></div>
+      <div class="field"><span class="lbl">Windows in row</span><div class="stepper small"><button data-act="dec" aria-label="Fewer windows in ${name}">−</button><output>${row.count}</output><button data-act="inc" aria-label="More windows in ${name}">+</button></div></div>
+    </div>
+    <div class="capSlot"></div>
+  </div>`;
+}
+function renderRows(){
+  const s = JSON.stringify([S.tops.map(r=>r.count),S.bots.map(r=>r.count)]);
+  if(s===sig) return; sig = s;
+  $('capHold').appendChild($('capBox'));
+  $('topRows').innerHTML = S.tops.map((r,i)=>[i,r]).reverse().map(([i,r])=>rowCard('top',i,r,S.tops.length)).join('');
+  $('botRows').innerHTML = S.bots.map((r,i)=>rowCard('bot',i,r,S.bots.length)).join('');
+  S.tops.forEach((r,i)=>$('top-h-'+i).value=r.h||''); S.bots.forEach((r,i)=>$('bot-h-'+i).value=r.h||'');
+  if(hasCap()) document.querySelector(`.rowCard[data-side="top"][data-i="${S.tops.length-1}"] .capSlot`).appendChild($('capBox'));
+}
 
 function sync(){
   $('n').textContent = S.n;
+  renderRows();
+  const capOn = hasCap(), pickOn = capOn && S.tops.length===1;
+  if(!pickOn) S.over='full';
   S.from = Math.min(Math.max(S.from,1),S.n); S.to = Math.min(Math.max(S.to,S.from),S.n);
   if(S.over==='one' && S.from===1 && S.to===S.n && S.n>1) S.over='full';
   if(S.n===1) S.over='full';
@@ -292,14 +352,14 @@ function sync(){
   $('picks').innerHTML = Array.from({length:S.n},(_,k)=>`<button class="pick" data-k="${k+1}" aria-pressed="${on(k+1)}"><span>Window</span><b>${k+1}</b></button>`).join('');
   $('pickText').textContent = S.over==='full' ? 'Over all windows' : (S.from===S.to ? 'Over window '+S.from : 'Over windows '+S.from+' to '+S.to);
   $('pickAll').setAttribute('aria-pressed', S.over==='full');
+  $('pickField').hidden = !pickOn || S.n===1;
   segSet('modeSeg',S.mode); segSet('shapeSeg',S.shape); segSet('fitSeg',S.fit); segSet('tallSeg',S.tall);
   $('ratioBox').hidden = S.mode!=='ratio'; $('manualBox').hidden = S.mode!=='manual';
   if(S.mode==='ratio' && $('ratio').value.split(':').length!==S.n) $('ratio').value = defRatio();
-  $('topTog').setAttribute('aria-pressed',S.top); $('botTog').setAttribute('aria-pressed',S.bot);
-  $('topBox').hidden = !S.top; $('botBox').hidden = !S.bot;
-  $('ulaBox').hidden = !(S.shape==='ula'||S.shape==='trap'||S.shape==='peak'); $('midField').hidden = S.shape!=='ula'; $('shortLbl').textContent = S.shape==='peak'?'Leg height (both sides)':'Short leg'; $('tallBox').hidden = !(S.shape==='ula'||S.shape==='trap');
-  $('topHLbl').textContent = TOPH[S.shape][0]; $('topHHint').textContent = TOPH[S.shape][1];
-  $('oneBox').hidden = S.over!=='one'; $('ownBox').hidden = S.fit!=='own';
+  $('ulaBox').hidden = !(S.shape==='ula'||S.shape==='trap'||S.shape==='peak'); $('midField').hidden = S.shape!=='ula';
+  $('shortLbl').textContent = S.shape==='peak'?'Leg height (both sides)':'Short leg'; $('tallBox').hidden = !(S.shape==='ula'||S.shape==='trap');
+  $('oneBox').hidden = !(pickOn && S.over==='one'); $('ownBox').hidden = S.fit!=='own';
+  if(capOn){ const k=S.tops.length-1; $('top-h-'+k+'-l').textContent = TOPH[S.shape][0]; $('top-h-'+k+'-hint').textContent = TOPH[S.shape][1]; }
   document.querySelectorAll('.lay').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===S.layout));
   const box = $('manualInputs');
   if(box.children.length!==S.n){
@@ -313,58 +373,81 @@ let last = null;
 function update(){
   const v = id => parseIn($(id).value);
   const W=v('w'), H=v('h');
-  const bad = (id,x)=>$(id).classList.toggle('bad',!!$(id).value.trim()&&!(x>0));
-  ['w','h','topH','botH','ulaShort','ulaMid','ownW'].forEach(id=>bad(id,v(id)));
+  const bad = (el,x)=>el.classList.toggle('bad',!!el.value.trim()&&!(x>0));
+  ['w','h','ulaShort','ulaMid','ownW'].forEach(id=>bad($(id),v(id)));
+  document.querySelectorAll('.rowH').forEach(el=>bad(el,parseIn(el.value)));
   const out = $('results');
   const need = (msg)=>{ out.innerHTML='<div class="check ok">'+msg+'</div>'; last=null; drawSvg(null); };
   if(!(W>0)||!(H>0)){
     if(($('w').value.trim()&&!(W>0))||($('h').value.trim()&&!(H>0))){ out.innerHTML='<div class="err">Check the size format, e.g. 68-1/4, 68 1/4 or 68.25.</div>'; last=null; drawSvg(null); return; }
     return need('Enter the opening width and height to see each unit\'s size.');
   }
-  if(S.top && S.shape==='trap' && !(v('topH')>0 && v('ulaShort')>0)) return need('Enter the long leg and short leg of the trapezoid.');
-  if(S.top && !(v('topH')>0)) return need('Enter the '+TOPH[S.shape][0].toLowerCase()+' you picked on site.');
-  if(S.bot && !(v('botH')>0)) return need('Enter the bottom window height you picked on site.');
+  for(let i=S.tops.length-1;i>=0;i--) if(!(parseIn(S.tops[i].h)>0)) return need('Enter the height for '+(S.tops.length===1?'the top row':'top row '+(i+1))+' (picked on site).');
+  for(let i=0;i<S.bots.length;i++) if(!(parseIn(S.bots[i].h)>0)) return need('Enter the height for '+(S.bots.length===1?'the bottom row':'bottom row '+(i+1))+' (picked on site).');
+  if(hasCap() && S.shape==='trap' && !(v('ulaShort')>0)) return need('Enter the short leg of the trapezoid.');
   for(let i=0;i<S.n;i++){const el=$('m'+i); if(el) el.classList.toggle('bad', !!(S.manual[i]||'').trim() && !(parseIn(S.manual[i])>0));}
   const r = calc({W,H,n:S.n,mode:S.mode,ratio:$('ratio').value.split(':').map(parseFloat),
     manual:Array.from({length:S.n},(_,i)=>{const x=parseIn(S.manual[i]);return x>0?x:null}),
-    top:S.top?{shape:S.shape,h:v('topH'),over:S.over,from:S.from,to:S.to,fit:S.fit,ownW:v('ownW'),short:v('ulaShort'),mid:v('ulaMid'),tall:S.tall}:null,
-    bottom:S.bot?{h:v('botH')}:null});
+    tops:S.tops.map(t=>({h:parseIn(t.h),count:t.count,fix:t.fix})), bots:S.bots.map(t=>({h:parseIn(t.h),count:t.count,fix:t.fix})),
+    fix:S.fix, cap:hasCap()?{shape:S.shape,over:S.over,from:S.from,to:S.to,fit:S.fit,ownW:v('ownW'),short:v('ulaShort'),mid:v('ulaMid'),tall:S.tall}:null});
   if(r.err){ out.innerHTML='<div class="err">'+r.err+'</div>'; last=null; drawSvg(null); return; }
+  if(r.fixNeed){
+    const f = r.fixNeed, who = f.where==='main' ? 'the windows' : f.label;
+    out.innerHTML = `<div class="fixBox"><p><b>Sizes held back.</b> ${who==='the windows'?'The windows':who} can't split evenly to the 1/16": there's ${fmt16(f.rem)} left over. Equal frames would come out ${fmt16(f.rem)} short of the opening.</p><p>Pick which window takes the extra ${fmt16(f.rem)}:</p><div class="fixBtns">${f.choices.map(i=>`<button class="tog" data-fixw="${f.where}" data-fixi="${i}">Window ${i+1}</button>`).join('')}</div><p class="hint">Or use Manual to set the sizes yourself.</p></div>`;
+    last=null; drawSvg(null); return;
+  }
   last = r;
   out.innerHTML = lines(r).map(l=>`<div class="res ${l.cls||''}"><b>${l.label}</b><span class="size">${fmt16(l.w)}<small>W ×</small>${fmt16(l.h)}<small>H</small></span>${l.extra?`<span class="extra">${l.extra}</span>`:''}</div>`).join('') + checks(r);
   drawSvg(r);
 }
 const SHAPE = {rect:'Top window',arch:'Arch top',peak:'Peak top',ula:'Unequal leg arch',trap:'Trapezoid top'};
+function capExtra(c){
+  const bits = [];
+  if(c.over) bits.push('Over '+c.over);
+  if(c.shape==='ula'){ const b=['Long leg ('+c.tall+' side, from outside)']; if(c.short!=null) b.push('short leg '+fmt16(c.short)); if(c.mid!=null) b.push('midpoint '+fmt16(c.mid)); bits.push(b.join(', ')); }
+  if(c.shape==='peak' && c.short!=null) bits.push('Legs '+fmt16(c.short)+' each side');
+  if(c.shape==='trap') bits.push('Left leg '+fmt16(c.legL)+', right leg '+fmt16(c.legR)+' (from outside)');
+  return bits.join(' · ');
+}
 function lines(r){
   const L=[];
-  if(r.top){
-    let extra = r.top.over?`Over ${r.top.over}`:'';
-    if(r.top.shape==='ula'){
-      const bits=['Long leg '+fmt16(r.top.h)+' ('+r.top.tall+' side, from outside)'];
-      if(r.top.short!=null) bits.push('short leg '+fmt16(r.top.short)); if(r.top.mid!=null) bits.push('midpoint '+fmt16(r.top.mid));
-      extra = (extra?extra+' · ':'')+bits.join(', ');
-    }
-    if(r.top.shape==='peak' && r.top.short!=null) extra = (extra?extra+' · ':'')+'Legs '+fmt16(r.top.short)+' each side';
-    if(r.top.shape==='trap') extra = (extra?extra+' · ':'')+'Left leg '+fmt16(r.top.legL)+', right leg '+fmt16(r.top.legR)+' (from outside)';
-    L.push({label:SHAPE[r.top.shape],w:r.top.w,h:r.top.h,cls:'top',extra});
-  }
-  r.widths.forEach((w,i)=>L.push({label:'Window '+(i+1),w,h:r.height}));
-  if(r.bottom) L.push({label:'Bottom window',w:r.bottom.w,h:r.bottom.h,cls:'top'});
+  const rowLines = (rows,side)=>{
+    const one = rows.length===1, Side = side==='top'?'Top':'Bottom';
+    const order = side==='top' ? rows.slice().reverse() : rows;
+    order.forEach(row=>{
+      const base = one ? Side : Side+' row '+row.k;
+      if(row.cap && row.cap.shape!=='rect'){
+        L.push({label:(one?'':base+' · ')+SHAPE[row.cap.shape],w:row.widths[0],h:row.h,cls:'top',extra:capExtra(row.cap)});
+      } else if(row.widths.length===1){
+        L.push({label:base+' window',w:row.widths[0],h:row.h,cls:'top',extra:row.cap?capExtra(row.cap):''});
+      } else row.widths.forEach((w,j)=>L.push({label:base+(one?' window ':' · window ')+(j+1),w,h:row.h,cls:'top',extra:row.fixed&&row.fixed.i===j?'Takes the extra '+fmt16(row.fixed.rem)+' (your pick)':(j===0&&row.lined?'Same frames as the windows below':'')}));
+    });
+  };
+  rowLines(r.tops,'top');
+  r.widths.forEach((w,i)=>L.push({label:'Window '+(i+1),w,h:r.height,extra:r.mainFix&&r.mainFix.i===i?'Takes the extra '+fmt16(r.mainFix.rem)+' (your pick)':''}));
+  rowLines(r.bots,'bot');
   return L;
 }
 function checks(r){
   let html='';
   const n=r.widths.length;
-  if(n>1){
-    const diff = r.total - r.w16;
-    const sumText = r.widths.map(fmt16).join(' + ')+' + '+(n-1)+' mull'+(n>2?'s':'')+' ('+fmt16(r.m16*(n-1))+')';
-    html += diff===0 ? `<div class="check ok">Width check: ${sumText} = ${fmt16(r.total)} ✓</div>`
-      : `<div class="check warn">Heads up: ${sumText} = ${fmt16(r.total)}, which is ${fmt16(Math.abs(diff))} ${diff>0?'over':'short of'} the ${fmt16(r.w16)} opening${S.mode==='manual'?'':' after rounding to 1/16"'}. Use Manual to set which window takes the difference.</div>`;
-  }
-  if(r.top||r.bottom){
-    const p=[]; if(r.top) p.push(fmt16(r.top.h)+' top','1/2" mull'); p.push(fmt16(r.height)+' windows'); if(r.bottom) p.push('1/2" mull',fmt16(r.bottom.h)+' bottom');
-    const hh = r.h16;
-    html += `<div class="check ok">Height check${r.top&&(r.top.shape==='trap'||r.top.shape==='ula')?' (at the long leg)':r.top&&r.top.over?' (at '+r.top.over+')':''}: ${p.join(' + ')} = ${fmt16(hh)} ✓</div>`;
+  const wcheck = (ws,label)=>{
+    const c=ws.length; if(c<2) return '';
+    const tot = ws.reduce((a,b)=>a+b,0)+r.m16*(c-1), diff = tot - r.w16;
+    const sumText = ws.map(fmt16).join(' + ')+' + '+(c-1)+' mull'+(c>2?'s':'')+' ('+fmt16(r.m16*(c-1))+')';
+    return diff===0 ? `<div class="check ok">${label}: ${sumText} = ${fmt16(tot)} ✓</div>`
+      : `<div class="check warn">Heads up (${label.toLowerCase()}): ${sumText} = ${fmt16(tot)}, which is ${fmt16(Math.abs(diff))} ${diff>0?'over':'short of'} the ${fmt16(r.w16)} opening after rounding to 1/16". Use Manual to set which window takes the difference.</div>`;
+  };
+  html += wcheck(r.widths,'Width check');
+  [...r.tops,...r.bots].forEach(row=>{ if(!row.lined && row.widths.length>1) html += wcheck(row.widths,(r.tops.includes(row)?'Top row ':'Bottom row ')+row.k+' width'); });
+  if(r.tops.length||r.bots.length){
+    const p=[];
+    r.tops.slice().reverse().forEach(t=>p.push(fmt16(t.h)+(r.tops.length===1?' top':' top row '+t.k),'1/2" mull'));
+    p.push(fmt16(r.height)+' windows');
+    r.bots.forEach(b=>p.push('1/2" mull',fmt16(b.h)+(r.bots.length===1?' bottom':' bottom row '+b.k)));
+    const cap = r.tops.length && r.tops[r.tops.length-1].cap;
+    const at = cap&&(cap.shape==='trap'||cap.shape==='ula')?' (at the long leg)':cap&&cap.over?' (at '+cap.over+')':'';
+    html += `<div class="check ok">Height check${at}: ${p.join(' + ')} = ${fmt16(r.h16)} ✓</div>`;
   }
   return html;
 }
@@ -377,43 +460,54 @@ function drawSvg(r){
   const small = W<520, fs = small?12:14;
   const padL = small?40:56, padT = 40, padR = small?44:60, padB = small?26:32;
   const sc = Math.min((W-padL-padR)/r.w16,(H-padT-padB)/r.h16);
-  const ow = r.w16*sc, oh = r.h16*sc, ox = padL+((W-padL-padR)-ow)/2, oy = padT, m = Math.max(r.m16*sc,2);
+  const ow = r.w16*sc, oh = r.h16*sc, ox = padL+((W-padL-padR)-ow)/2, oy = padT, m = Math.max(r.m16*sc,2), mg = r.m16*sc;
   let s = '';
-  const txt = (x,y,t,o='')=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--ink)" ${o}>${t}</text>`;
   const win = (x,y,w,h,label)=>{
     const f = Math.max(3,Math.min(8,Math.min(w,h)*.06));
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--glass)" stroke="var(--frame)" stroke-width="2"/><rect x="${x+f}" y="${y+f}" width="${w-2*f}" height="${h-2*f}" fill="none" stroke="var(--frame)" stroke-width="1.5"/>`+(h>24?`<text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--mute)">${label}</text>`:'');
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--glass)" stroke="var(--frame)" stroke-width="2"/><rect x="${x+f}" y="${y+f}" width="${Math.max(w-2*f,0)}" height="${Math.max(h-2*f,0)}" fill="none" stroke="var(--frame)" stroke-width="1.5"/>`+(h>24&&label?`<text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--mute)">${label}</text>`:'');
   };
-  const sideH = (y,h,val)=>`<text transform="translate(${ox+ow+18},${y+h/2}) rotate(90)" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--ink)">${fmt16(val)}</text>`;
-  const botPart = r.bottom ? r.bottom.h + r.m16 : 0;
-  let y = oy + (r.h16 - botPart - r.height)*sc;
-  if(r.top){
-    const t=r.top, th=t.h*sc, tw=t.w*sc, tx=ox+t.x0*sc, base=y-r.m16*sc; y = base-th; let d;
-    if(t.shape==='arch') d=`M${tx} ${base} A${tw/2} ${th} 0 0 1 ${tx+tw} ${base} Z`;
-    else if(t.shape==='peak'){ const lg=(t.short||0)*sc; d=`M${tx} ${base} L${tx} ${base-lg} L${tx+tw/2} ${y} L${tx+tw} ${base-lg} L${tx+tw} ${base} Z`; }
-    else if(t.shape==='ula'){
-      const sh=(t.short!=null?t.short:t.h*0.4)*sc, L=t.tall==='left';
-      const yl = L?y:base-sh, yr = L?base-sh:y;
-      d=`M${tx} ${base} L${tx} ${yl} Q${tx+tw*(L?0.55:0.45)} ${y-th*0.08} ${tx+tw} ${yr} L${tx+tw} ${base} Z`;
-    } else if(t.shape==='trap') d=`M${tx} ${base} L${tx} ${base-t.legL*sc} L${tx+tw} ${base-t.legR*sc} L${tx+tw} ${base} Z`;
-    else d=`M${tx} ${y} h${tw} v${th} h${-tw} Z`;
-    s += `<path d="${d}" fill="var(--glass)" stroke="var(--frame)" stroke-width="2"/>`;
-    if(th>20) s += `<text x="${tx+tw/2}" y="${base-Math.min(th*0.3,14)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--mute)">${fmt16(t.w)}</text>`;
-    s += sideH(y,th,t.h);
-    y = base;
-    s += `<rect x="${t.over?tx:ox}" y="${y}" width="${t.over?tw:ow}" height="${m}" fill="var(--tape)"/>`;
-    y += r.m16*sc;
-  }
-  const rh = r.height*sc; let x = ox;
-  r.widths.forEach((w,i)=>{
-    const ww = w*sc;
-    s += win(x,y,ww,rh,(ww<80?'':'Window ')+(i+1));
-    if(!r.bottom) s += txt(x+ww/2,y+rh+18,fmt16(w));
-    x += ww;
-    if(i<r.widths.length-1){ s += `<rect x="${x}" y="${y}" width="${m}" height="${rh}" fill="var(--tape)"/>`; x += r.m16*sc; }
+  const sideH = (y,h,val)=>h<fs*2.6?'':`<text transform="translate(${ox+ow+18},${y+h/2}) rotate(90)" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--ink)">${fmt16(val)}</text>`;
+  const plainRow = (row,y,h,lab)=>{
+    let t='';
+    row.widths.forEach((w,j)=>{
+      const x = ox+row.xs[j]*sc, ww = w*sc;
+      t += win(x,y,ww,h, row.widths.length===1 ? lab : (ww<60?'':lab+' ')+(j+1));
+      if(j<row.widths.length-1) t += `<rect x="${x+ww}" y="${y}" width="${m}" height="${h}" fill="var(--tape)"/>`;
+    });
+    return t;
+  };
+  const capPath = (c,tx,tw,base,th)=>{
+    const y = base-th;
+    if(c.shape==='arch') return `M${tx} ${base} A${tw/2} ${th} 0 0 1 ${tx+tw} ${base} Z`;
+    if(c.shape==='peak'){ const lg=(c.short||0)*sc; return `M${tx} ${base} L${tx} ${base-lg} L${tx+tw/2} ${y} L${tx+tw} ${base-lg} L${tx+tw} ${base} Z`; }
+    if(c.shape==='ula'){ const sh=(c.short!=null?c.short:th/sc*0.4)*sc, L=c.tall==='left'; const yl=L?y:base-sh, yr=L?base-sh:y; return `M${tx} ${base} L${tx} ${yl} Q${tx+tw*(L?0.55:0.45)} ${y-th*0.08} ${tx+tw} ${yr} L${tx+tw} ${base} Z`; }
+    if(c.shape==='trap') return `M${tx} ${base} L${tx} ${base-c.legL*sc} L${tx+tw} ${base-c.legR*sc} L${tx+tw} ${base} Z`;
+    return `M${tx} ${y} h${tw} v${th} h${-tw} Z`;
+  };
+  let y = oy;
+  const T = r.tops.slice().reverse();
+  T.forEach((row,idx)=>{
+    const th = row.h*sc, lab = r.tops.length===1?'Top':'Top '+row.k;
+    if(row.cap){
+      const tw=row.widths[0]*sc, tx=ox+row.xs[0]*sc;
+      s += `<path d="${capPath(row.cap,tx,tw,y+th,th)}" fill="var(--glass)" stroke="var(--frame)" stroke-width="2"/>`;
+      if(th>20) s += `<text x="${tx+tw/2}" y="${y+th-Math.min(th*0.3,14)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--mute)">${fmt16(row.widths[0])}</text>`;
+      s += sideH(y,th,row.h); y += th;
+      s += `<rect x="${row.cap.over?tx:ox}" y="${y}" width="${row.cap.over?tw:ow}" height="${m}" fill="var(--tape)"/>`;
+    } else {
+      s += plainRow(row,y,th,lab); s += sideH(y,th,row.h); y += th;
+      s += `<rect x="${ox}" y="${y}" width="${ow}" height="${m}" fill="var(--tape)"/>`;
+    }
+    y += mg;
   });
+  const rh = r.height*sc;
+  s += plainRow({widths:r.widths,xs:r.xs},y,rh,'Window');
+  if(!r.bots.length) r.widths.forEach((w,i)=>{ s += `<text x="${ox+r.xs[i]*sc+w*sc/2}" y="${y+rh+18}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--ink)">${fmt16(w)}</text>`; });
   s += sideH(y,rh,r.height); y += rh;
-  if(r.bottom){ s += `<rect x="${ox}" y="${y}" width="${ow}" height="${m}" fill="var(--tape)"/>`; y += r.m16*sc; const bh=r.bottom.h*sc; s += win(ox,y,ow,bh,'Bottom'); s += sideH(y,bh,r.bottom.h); }
+  r.bots.forEach(row=>{
+    s += `<rect x="${ox}" y="${y}" width="${ow}" height="${m}" fill="var(--tape)"/>`; y += mg;
+    const bh = row.h*sc; s += plainRow(row,y,bh,r.bots.length===1?'Bottom':'Bottom '+row.k); s += sideH(y,bh,row.h); y += bh;
+  });
   s += `<text x="${ox+ow/2}" y="${18}" text-anchor="middle" font-size="12" fill="var(--mute)">Exterior view · Opening ${fmt16(r.w16)} × ${fmt16(r.h16)}</text>`;
   s += `<text transform="translate(${ox-14},${oy+oh/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--ink)">${fmt16(r.h16)}</text>`;
   svg.innerHTML = s;
@@ -422,9 +516,29 @@ const ro = new ResizeObserver(()=>drawSvg(last)); ro.observe(svg);
 
 /* events */
 const custom = ()=>{ S.layout='custom'; };
-['w','h','ratio','topH','botH','ulaShort','ulaMid','ownW'].forEach(id=>$(id).addEventListener('input',update));
-$('minus').addEventListener('click',()=>{S.n=Math.max(1,S.n-1);custom();sync()});
-$('plus').addEventListener('click',()=>{S.n=Math.min(6,S.n+1);custom();sync()});
+['w','h','ratio','ulaShort','ulaMid','ownW'].forEach(id=>$(id).addEventListener('input',update));
+$('minus').addEventListener('click',()=>{S.n=Math.max(1,S.n-1);S.fix=null;custom();sync()});
+$('plus').addEventListener('click',()=>{S.n=Math.min(6,S.n+1);S.fix=null;custom();sync()});
+const segBind = (id,key,isLayout)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{S[key]=b.dataset.v; if(isLayout) custom(); sync();}));
+document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{S.fix=null;}));
+segBind('modeSeg','mode'); segBind('shapeSeg','shape',true); segBind('fitSeg','fit'); segBind('tallSeg','tall');
+$('addTop').addEventListener('click',()=>{ S.tops.push({h:'',count:1}); if(S.tops.length>1) S.shape = S.shape; custom(); sync(); $('top-h-'+(S.tops.length-1)).focus(); });
+$('addBot').addEventListener('click',()=>{ S.bots.push({h:'',count:1}); custom(); sync(); $('bot-h-'+(S.bots.length-1)).focus(); });
+['topRows','botRows'].forEach(cid=>{
+  $(cid).addEventListener('click',e=>{
+    const b = e.target.closest('button[data-act]'); if(!b) return;
+    const card = b.closest('.rowCard'), list = card.dataset.side==='top'?S.tops:S.bots, i = +card.dataset.i;
+    if(b.dataset.act==='rm') list.splice(i,1);
+    else if(b.dataset.act==='inc'){ list[i].count = Math.min(6,list[i].count+1); list[i].fix=null; }
+    else if(b.dataset.act==='dec'){ list[i].count = Math.max(1,list[i].count-1); list[i].fix=null; }
+    custom(); sync();
+  });
+  $(cid).addEventListener('input',e=>{
+    const el = e.target; if(!el.classList.contains('rowH')) return;
+    const card = el.closest('.rowCard'), list = card.dataset.side==='top'?S.tops:S.bots;
+    list[+card.dataset.i].h = el.value; update();
+  });
+});
 $('picks').addEventListener('click',e=>{
   const b = e.target.closest('.pick'); if(!b) return;
   const k = +b.dataset.k;
@@ -436,14 +550,21 @@ $('picks').addEventListener('click',e=>{
   else { S.from=S.to=k; }
   custom(); sync();
 });
+$('results').addEventListener('click',e=>{
+  const b = e.target.closest('button[data-fixw]'); if(!b) return;
+  const w = b.dataset.fixw, i = +b.dataset.fixi;
+  if(w==='main') S.fix = i; else { const [side,k] = w.split('-'); (side==='top'?S.tops:S.bots)[+k].fix = i; }
+  update();
+});
 $('pickAll').addEventListener('click',()=>{ S.over='full'; custom(); sync(); });
-const segBind = (id,key,isLayout)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{S[key]=b.dataset.v; if(isLayout) custom(); sync();}));
-segBind('modeSeg','mode'); segBind('shapeSeg','shape',true); segBind('fitSeg','fit'); segBind('tallSeg','tall');
-$('topTog').addEventListener('click',()=>{S.top=!S.top;custom();sync(); if(S.top) $('topH').focus();});
-$('botTog').addEventListener('click',()=>{S.bot=!S.bot;custom();sync(); if(S.bot) $('botH').focus();});
 document.querySelectorAll('.lay').forEach(b=>b.addEventListener('click',()=>{
   const L = LAYOUTS.find(l=>l.id===b.dataset.id);
-  Object.assign(S,{top:false,bot:false,shape:'rect',over:'full',fit:'match'},L.id==='custom'?{top:S.top,bot:S.bot,shape:S.shape,over:S.over,fit:S.fit}:{},L.set,{layout:L.id});
+  if(L.id!=='custom'){
+    const keep = S.tops.length ? S.tops[S.tops.length-1].h : '';
+    Object.assign(S,{shape:'rect',over:'full',fit:'match',fix:null},L.set);
+    S.tops = L.top ? [{h:keep,count:1}] : []; S.bots = [];
+  }
+  S.layout = L.id;
   sync();
 }));
 $('copy').addEventListener('click',async()=>{
@@ -454,8 +575,8 @@ $('copy').addEventListener('click',async()=>{
   setTimeout(()=>b.textContent='Copy sizes',1800);
 });
 function clearAll(){
-  ['w','h','topH','botH','ulaShort','ulaMid','ownW'].forEach(id=>$(id).value='');
-  Object.assign(S,{n:2,mode:'even',manual:[],top:false,bot:false,shape:'rect',over:'full',from:2,to:2,fit:'match',tall:'left',layout:'side'});
+  ['w','h','ulaShort','ulaMid','ownW'].forEach(id=>$(id).value='');
+  Object.assign(S,{n:2,mode:'even',manual:[],fix:null,tops:[],bots:[],shape:'rect',over:'full',from:2,to:2,fit:'match',tall:'left',layout:'side'});
   $('ratio').value='1:2:1'; $('manualInputs').innerHTML='';
   sync(); $('w').focus();
 }

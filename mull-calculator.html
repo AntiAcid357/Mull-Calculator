@@ -128,7 +128,7 @@ button{font-size:16px;min-height:46px}
     <div class="seg" role="group" aria-labelledby="tbLbl" id="tbSeg">
       <button data-v="even" aria-pressed="true">Even split</button><button data-v="top" aria-pressed="false">Set Unit 1</button><button data-v="bottom" aria-pressed="false">Set Unit 2</button>
     </div>
-    <div class="hint">Unit 1 is on top. Unit 2 is on the bottom.</div>
+    <div class="hint" id="tbHint">Unit 1 is on top. Unit 2 is on the bottom.</div>
   </div>
 
   <div id="archBox" class="field" hidden>
@@ -144,6 +144,12 @@ button{font-size:16px;min-height:46px}
     <label for="setH" id="setLbl">Height</label>
     <input id="setH" type="text" inputmode="decimal" autocomplete="off">
     <div class="hint" id="setHint"></div>
+  </div>
+
+  <div id="setWBox" class="field" hidden>
+    <label for="setW" id="setWLbl">Width</label>
+    <input id="setW" type="text" inputmode="decimal" autocomplete="off">
+    <div class="hint">The other unit gets the rest of the opening, after the 1/2" mull.</div>
   </div>
 
 </section>
@@ -183,13 +189,18 @@ function fmt16(t){ /* t in sixteenths */
   return (neg?'-':'')+s+'"';
 }
 
-const S = {lay:'tb', tbSet:'even', shape:'circle', archSet:'arch'};
+const S = {lay:'tb', tbSet:'even', sideSet:'even', shape:'circle', archSet:'arch'};
 let last = null;
 
 function sync(){
   document.querySelectorAll('#tiles button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.l===S.lay));
   const tb = S.lay==='tb', even = tb && S.tbSet==='even', two = S.lay==='arch2', arch = S.lay==='arch' || two, ela = arch && S.shape==='ela';
-  $('tbBox').hidden = !tb;
+  const side = S.lay==='side', split = side ? S.sideSet : S.tbSet; /* even, or the unit whose size is set */
+  $('tbBox').hidden = !(tb || side);
+  $('tbLbl').textContent = 'How do you want to split the '+(side ? 'width' : 'height')+'?';
+  $('tbHint').textContent = side ? 'Unit 1 is on the left. Unit 2 is on the right.' : 'Unit 1 is on top. Unit 2 is on the bottom.';
+  $('setWBox').hidden = !side || split==='even';
+  $('setWLbl').textContent = 'Width of '+(split==='bottom' ? 'Unit 2' : 'Unit 1');
   $('archBox').hidden = !arch;
   $('legBox').hidden = !ela;
   $('circleHint').hidden = ela;
@@ -202,14 +213,14 @@ function sync(){
     $('setHint').textContent = (two ? 'Units 2 and 3 are the windows' : 'Unit 2 is the window')+' below the arch. Unit 1, the arch, gets the rest of the opening, after the 1/2" mull.';
   }
   const press = (id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
-  press('tbSeg', S.tbSet); press('shapeSeg', S.shape);
+  press('tbSeg', split); press('shapeSeg', S.shape);
   update();
 }
 
 function update(){
   markFracs();
   const out = $('results');
-  const inputs = ['w','h','setH','legH'].map($).filter(el=>!el.closest('[hidden]'));
+  const inputs = ['w','h','setH','setW','legH'].map($).filter(el=>!el.closest('[hidden]'));
   inputs.forEach(el=>{
     const t = el.value.trim(), x = parseIn(t), frac = /\/\s*(\d+)/.exec(t);
     el.classList.toggle('bad', !!t && (!(x>0) || off16(x) || (!!frac && ![2,4,8,16].includes(+frac[1]))));
@@ -227,7 +238,7 @@ function update(){
   if(!(w16>0 && h16>0)) return msg('Enter the opening width and height to see each unit\'s size.');
 
   /* units run top to bottom, then left to right. Splits are always exactly equal, so an odd 1/16" can't be split. */
-  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". Find the nearest 1/16": '+name+' '+(t-1>M+1 ? fmt16(t-1)+' or ' : '')+fmt16(t+1)+'.'+(even ? ' Or set the height of Unit 1 or Unit 2.' : ''));
+  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". Find the nearest 1/16": '+name+' '+(t-1>M+1 ? fmt16(t-1)+' or ' : '')+fmt16(t+1)+'.'+(S.lay==='arch2' ? '' : ' Or set the '+name+' of Unit 1 or Unit 2.'));
   let units = null, extra = '';
   const lower = S.lay==='arch2' ? 'Units 2 and 3' : 'Unit 2';
   if(S.lay==='tb'){
@@ -240,8 +251,15 @@ function update(){
   } else if(S.lay==='side'){
     const avail = w16 - M;
     if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the width.');
-    if(avail%2) return oddSplit('width', w16);
-    units = [{w:avail/2,h:h16},{w:avail/2,h:h16}];
+    if(S.sideSet==='even'){
+      if(avail%2) return oddSplit('width', w16);
+      units = [{w:avail/2,h:h16},{w:avail/2,h:h16}];
+    } else {
+      const SW = parseIn($('setW').value), set = SW>0 ? to16(SW) : 0, other = avail - set;
+      if(!set) return msg('Enter the width of '+(S.sideSet==='top' ? 'Unit 1' : 'Unit 2')+'.');
+      if(other<=0) return err('The set width and the 1/2" mull use up the whole opening. Check the width.');
+      units = (S.sideSet==='top' ? [set,other] : [other,set]).map(w=>({w,h:h16}));
+    }
   } else {
     let arch, below;
     if(S.shape==='circle'){
@@ -307,18 +325,20 @@ function show(units, w16, h16){
   const rows = S.lay==='side' ? [units] : S.lay==='arch2' ? [[units[0]],units.slice(1)] : units.map(u=>[u]);
   let y = oy, s = '', num = 0;
   rows.forEach((row, i) => {
-    const hh = row[0].h*sc, ww = (ow-mh*(row.length-1))/row.length;
+    const hh = row[0].h*sc, glass = ow-mh*(row.length-1), sum = row.reduce((a,u)=>a+u.w,0);
+    let x = ox;
     row.forEach((u, k) => {
-      const x = ox + k*(ww+mh);
+      const ww = glass*u.w/sum;
       if(u.shape){
         const lg = (u.leg||0)*sc;
         s += `<path d="M${x} ${y+hh} L${x} ${y+hh-lg} A${ww/2} ${hh-lg} 0 0 1 ${x+ww} ${y+hh-lg} L${x+ww} ${y+hh} Z" ${line}/>`;
       } else s += `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" ${line}/>`;
       if(k) s += mull(x-mh, y, mh, hh);
-      s += text(x+ww/2, y+hh/2+5, 'Unit '+(++num), '#333', 15);
+      s += text(x+ww/2, y+hh/2+5, (ww<46 ? '' : 'Unit ')+(++num), '#333', 15);
+      x += ww + mh;
     });
     s += text(ox+ow+8, y+hh/2+5, fmt16(row[0].h), '#fff', 14, 'start');
-    if(row.length>1) s += text(ox+ow/2, oy+oh+17, fmt16(row[0].w)+' wide each', '#fff', 14);
+    if(row.length>1) s += text(ox+ow/2, oy+oh+17, (row[0].w===row[1].w ? fmt16(row[0].w)+' wide each' : fmt16(row[0].w)+' and '+fmt16(row[1].w)+' wide'), '#fff', 14);
     y += hh;
     if(i < rows.length-1){ s += mull(ox, y, ow, mh); y += mh; }
   });
@@ -331,7 +351,7 @@ const strip = document.createElement('div'); strip.className = 'fracs'; strip.hi
 strip.setAttribute('role','group');
 strip.innerHTML = '<div class="fracHead">Fraction</div>'+FR.map((f,k)=>`<button type="button" data-k="${k}" aria-pressed="false">${k?f:'Whole'}</button>`).join('');
 let fracEl = null;
-const isSize = el => el && el.matches && el.matches('#w,#h,#setH,#legH');
+const isSize = el => el && el.matches && el.matches('#w,#h,#setH,#setW,#legH');
 function markFracs(){
   if(!fracEl) return;
   const x = parseIn(fracEl.value), k = x>0 ? Math.round((x - Math.floor(x))*16) : -1;
@@ -361,9 +381,9 @@ strip.addEventListener('click', e=>{
 });
 
 /* events */
-['w','h','setH','legH'].forEach(id=>$(id).addEventListener('input', update));
+['w','h','setH','setW','legH'].forEach(id=>$(id).addEventListener('input', update));
 document.querySelectorAll('#tiles button').forEach(b=>b.addEventListener('click',()=>{ S.lay = b.dataset.l; sync(); }));
-document.querySelectorAll('#tbSeg button').forEach(b=>b.addEventListener('click',()=>{ S.tbSet = b.dataset.v; sync(); }));
+document.querySelectorAll('#tbSeg button').forEach(b=>b.addEventListener('click',()=>{ S[S.lay==='side' ? 'sideSet' : 'tbSet'] = b.dataset.v; sync(); }));
 document.querySelectorAll('#shapeSeg button').forEach(b=>b.addEventListener('click',()=>{ S.shape = b.dataset.v; sync(); }));
 $('copy').addEventListener('click', async ()=>{
   if(!last) return;
@@ -373,8 +393,8 @@ $('copy').addEventListener('click', async ()=>{
   setTimeout(()=>b.textContent = 'Copy sizes', 1800);
 });
 $('clear').addEventListener('click', ()=>{
-  ['w','h','setH','legH'].forEach(id=>$(id).value='');
-  Object.assign(S, {lay:'tb', tbSet:'even', shape:'circle', archSet:'arch'});
+  ['w','h','setH','setW','legH'].forEach(id=>$(id).value='');
+  Object.assign(S, {lay:'tb', tbSet:'even', sideSet:'even', shape:'circle', archSet:'arch'});
   sync(); $('w').focus();
 });
 sync();

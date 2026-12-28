@@ -167,7 +167,7 @@ button{font-size:16px;min-height:46px}
 
 <script>
 const $ = id => document.getElementById(id);
-const SIX = 16, M = 8; /* sixteenths; M = 1/2" mull. Change here only. */
+const SIX = 16, M = 8, MIN_LEG = 6*SIX; /* sixteenths; M = 1/2" mull, MIN_LEG = shortest equal leg arch leg. Change here only. */
 
 function parseIn(s){
   if(s==null) return NaN;
@@ -283,7 +283,11 @@ function update(){
       if(!lv) return msg('Enter the total leg height: from the bottom of the opening up to where the arch starts.');
       if(sv + M >= h16) return err(lower+' and the 1/2" mull use up the whole opening. Check the height of '+lower+'.');
       const leg = lv - M - sv, ah = h16 - M - sv;
-      if(leg <= 0) return err('The total leg must be taller than '+lower+' plus the 1/2" mull. Check the total leg.');
+      if(leg < MIN_LEG){
+        const most = lv - M - MIN_LEG; /* tallest window below that still leaves a full leg */
+        return err((leg>0 ? 'The leg would be '+fmt16(leg)+' on each side. ' : '')+'A leg can\'t be less than '+fmt16(MIN_LEG)+'. '
+          +(most>0 ? 'With this total leg, '+lower+' can be '+fmt16(most)+' tall at most.' : 'Check the total leg height.'));
+      }
       if(ah <= leg) return err('The arch is too short for these legs. Check the opening height and the total leg.');
       below = sv; arch = {shape:'Equal leg arch',w:w16,h:ah,leg};
       extra = `<div class="unit"><b>Unit 1 leg, each side</b><div class="size">${fmt16(leg)}</div></div>`

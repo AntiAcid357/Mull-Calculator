@@ -241,7 +241,10 @@ function update(){
   if(!(w16>0 && h16>0)) return msg('Enter the opening width and height to see each unit\'s size.');
 
   /* units run top to bottom, then left to right. Splits are always exactly equal, so an odd 1/16" can't be split. */
-  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". Find the nearest 1/16": '+name+' '+(t-1>M+1 ? fmt16(t-1)+' or ' : '')+fmt16(t+1)+'.'+' Or set the '+name+' of '+(S.lay==='arch2' ? 'Unit 2 or Unit 3.' : 'Unit 1 or Unit 2.'));
+  /* only suggest a smaller size: a bigger unit won't fit the opening */
+  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". '
+    +(t-1>M+1 ? 'Use the nearest 1/16" below: '+name+' '+fmt16(t-1)+'.' : 'This '+name+' is too small to split evenly.')
+    +' Or set the '+name+' of '+(S.lay==='arch2' ? 'Unit 2 or Unit 3.' : 'Unit 1 or Unit 2.'));
   /* widths of two units side by side, or null after showing what is missing or wrong */
   const splitWidth = (n1,n2) => {
     const avail = w16 - M, split = S.split[S.lay];
@@ -268,7 +271,7 @@ function update(){
   } else {
     let arch, below, ws = null;
     if(S.shape==='circle'){
-      if(w16 % 2) return err('A circle top width can\'t end in a 1/16", because the arch is half the width tall. Use the nearest 1/8", or pick Equal leg arch.');
+      if(w16 % 2) return err('A circle top width can\'t end in a 1/16", because the arch is half the width tall. '+(w16>1 ? 'Use the nearest 1/8" below: width '+fmt16(w16-1)+', or pick' : 'Pick')+' Equal leg arch.');
       if(S.lay==='arch2' && !(ws = splitWidth('Unit 2','Unit 3'))) return;
       const rise = w16/2; below = h16 - M - rise;
       if(below<=0) return err('The arch and the 1/2" mull use up the whole opening. Check the height.');

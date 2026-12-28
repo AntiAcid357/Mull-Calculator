@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mull Calculator</title>
+<style>
+:root{--ink:#fff;--bg:#000;--mute:#bdbdbd;--rule:#333;--panel:#111;--tape:#3d8b37;--glass:#fff;--err:#ff8a80}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,sans-serif}
+header{background:#000;color:#fff;padding:16px 18px;border-bottom:4px solid var(--tape)}
+header p{color:#fff}
+header h1{margin:0;font-size:28px;font-weight:800}
+header p{margin:4px 0 0;font-size:15px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+h2{font-size:18px;margin:0 0 12px}
+label,.lbl{display:block;font-weight:700;font-size:16px;margin:0 0 6px;color:var(--ink)}
+.field{margin-bottom:16px}
+input[type=text]{width:100%;font:700 24px/1.2 system-ui,sans-serif;padding:10px 12px;min-height:56px;border:2px solid var(--rule);border-radius:8px;background:#fff;color:#000}
+input:focus-visible,button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+input.bad{border-color:var(--err)}
+.hint{font-size:14px;color:var(--mute);margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+button{font:700 17px system-ui,sans-serif;border:2px solid var(--tape);background:var(--bg);color:var(--ink);border-radius:8px;min-height:52px;padding:8px 12px;cursor:pointer}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;font-size:16px;border-color:var(--rule)}
+.tile svg{width:68px;height:60px;fill:var(--glass);stroke:var(--tape);stroke-width:2.5}
+.tile[aria-pressed=true]{background:var(--tape);border-color:var(--tape);color:#fff}
+.tile[aria-pressed=true] svg{fill:#fff;stroke:#000}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:8px}
+.seg button{border:0;border-radius:0;border-right:2px solid var(--ink);min-height:52px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--tape);color:#fff}
+.seg{border-color:var(--tape)}
+.fracs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:-4px 0 14px;padding:10px;border:2px solid var(--tape);border-radius:10px;background:var(--bg)}
+.fracs .fracHead{grid-column:1/-1;font-size:13px;color:var(--mute);font-weight:600}
+.fracs button{min-height:44px;padding:4px 2px;font-size:17px;border-color:var(--rule);-webkit-tap-highlight-color:transparent}
+.fracs button[aria-pressed=true]{background:var(--tape);border-color:var(--tape);color:#fff}
+.unit{border-top:2px solid var(--tape);padding:12px 0}
+.unit b{font-size:16px;color:var(--mute)}
+.size{font:800 34px/1.1 system-ui,sans-serif;white-space:nowrap}
+.size small{font-size:.5em;color:var(--mute);font-weight:600}
+.check{margin-top:10px;font-size:16px;color:var(--mute)}
+.err{color:var(--err);font-weight:700;padding:12px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.copy{background:var(--tape);border-color:var(--tape);color:#fff}
+.clear{border-color:var(--err);color:var(--err)}
+#draw{width:100%;height:auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+/* Live sizes, pinned to the top wherever the Sizes card sits below the boxes or off screen */
+#bar{display:none}
+@media(max-width:820px),(max-height:500px){
+html{scroll-padding-top:110px}
+#bar{display:block;position:sticky;top:0;z-index:5;background:#000;border-bottom:3px solid var(--tape);padding:6px 14px;font-size:14px;line-height:1.35}
+#bar div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#bar span{color:var(--mute);font-weight:600}
+#bar b{font-size:19px;white-space:nowrap}
+#bar p{margin:0;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#bar p.bad{-webkit-line-clamp:5;color:var(--err);font-weight:700}
+}
+/* Phones: same app, tighter layout. Boxes stay above 16px text so iPhones don't zoom in when typing. */
+@media(max-width:600px){
+body{font-size:15px;line-height:1.4}
+header{padding:10px 14px;border-bottom:0}
+header h1{font-size:20px}
+header p{font-size:12px;margin-top:2px}
+main{padding:10px 10px 24px;gap:10px}
+.card{padding:12px}
+h2{font-size:16px;margin-bottom:8px}
+label,.lbl{font-size:14px;margin-bottom:4px}
+.field{margin-bottom:10px}
+.hint{font-size:13px}
+input[type=text]{font-size:20px;padding:6px 10px;min-height:46px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;column-gap:10px}
+.pair .fracs{grid-column:1/-1}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tile{min-height:74px;padding:6px 2px;gap:3px;font-size:clamp(11.5px,3.4vw,13px);line-height:1.15}
+.tile svg{width:42px;height:37px}
+button{font-size:16px;min-height:46px}
+.seg{margin-bottom:4px}
+.seg button{min-height:44px;padding:6px 4px}
+.fracs{gap:5px;margin:0 0 10px;padding:8px}
+.fracs button{font-size:16px}
+.results{display:flex;flex-direction:column}
+.results .actions{order:1}
+.results #draw{order:2;margin-top:12px}
+#draw:empty{display:none}
+.unit{padding:8px 0}
+.unit b{font-size:14px}
+.size{font-size:clamp(20px,6.6vw,28px)}
+.check{font-size:14px;margin-top:6px}
+.actions{margin-top:10px}
+.actions button{flex:1}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mull Calculator</h1>
+  <p>Pick the layout, type the opening, and get each unit's size. Measure openings to the 1/16". Units are separated by a 1/2" mull.</p>
+</header>
+<div id="bar" aria-hidden="true"></div>
+<main>
+<section class="card">
+  <h2>1. Pick the layout</h2>
+  <div class="tiles" id="tiles" role="group" aria-label="Layouts">
+    <button class="tile" data-l="tb" aria-pressed="true"><svg viewBox="0 0 68 60"><rect x="12" y="6" width="44" height="22"/><rect x="12" y="32" width="44" height="22"/></svg>Top and bottom</button>
+    <button class="tile" data-l="arch" aria-pressed="false"><svg viewBox="0 0 68 60"><path d="M12 26 A22 20 0 0 1 56 26 Z"/><rect x="12" y="26" width="44" height="28"/></svg>Circle or arch top</button>
+    <button class="tile" data-l="arch2" aria-pressed="false"><svg viewBox="0 0 68 60"><path d="M12 26 A22 20 0 0 1 56 26 Z"/><rect x="12" y="26" width="22" height="28"/><rect x="34" y="26" width="22" height="28"/></svg>Arch over two</button>
+    <button class="tile" data-l="side" aria-pressed="false"><svg viewBox="0 0 68 60"><rect x="8" y="10" width="24" height="40"/><rect x="36" y="10" width="24" height="40"/></svg>Side by side</button>
+  </div>
+
+  <h2 style="margin-top:20px">2. Enter the opening</h2>
+  <div class="pair">
+  <div class="field"><label for="w">Opening width</label><input id="w" type="text" inputmode="decimal" placeholder="e.g. 68-1/4" autocomplete="off"></div>
+  <div class="field"><label for="h">Opening height</label><input id="h" type="text" inputmode="decimal" placeholder="e.g. 71-3/8" autocomplete="off"></div>
+  </div>
+  <div id="legBox" class="field" hidden>
+    <label for="legH">Total leg height, both sides</label>
+    <input id="legH" type="text" inputmode="decimal" autocomplete="off">
+    <div class="hint">Measure from the bottom of the opening up to where the arch starts.</div>
+  </div>
+
+
+  <div id="archBox" class="field" hidden>
+    <span class="lbl" id="shapeLbl">Shape on top</span>
+    <div class="seg" role="group" aria-labelledby="shapeLbl" id="shapeSeg">
+      <button data-v="circle" aria-pressed="true">Circle top</button><button data-v="ela" aria-pressed="false">Equal leg arch</button>
+    </div>
+    <div class="hint" id="circleHint">The arch is half the width tall. What's below gets the rest.</div>
+    <div id="elaBox" hidden></div>
+  </div>
+
+  <div id="tbBox" class="field" hidden>
+    <span class="lbl" id="tbLbl">How do you want to split the height?</span>
+    <div class="seg" role="group" aria-labelledby="tbLbl" id="tbSeg">
+      <button data-v="even" aria-pressed="true">Even split</button><button data-v="top" aria-pressed="false">Set Unit 1</button><button data-v="bottom" aria-pressed="false">Set Unit 2</button>
+    </div>
+    <div class="hint" id="tbHint">Unit 1 is on top. Unit 2 is on the bottom.</div>
+  </div>
+
+  <div id="setWBox" class="field" hidden>
+    <label for="setW" id="setWLbl">Width</label>
+    <input id="setW" type="text" inputmode="decimal" autocomplete="off">
+    <div class="hint">The other unit gets the rest of the opening, after the 1/2" mull.</div>
+  </div>
+
+  <div id="setBox" class="field" hidden>
+    <label for="setH" id="setLbl">Height</label>
+    <input id="setH" type="text" inputmode="decimal" autocomplete="off">
+    <div class="hint" id="setHint"></div>
+  </div>
+
+</section>
+
+<section class="card results">
+  <h2>Sizes</h2>
+  <svg id="draw" viewBox="0 0 360 300" role="img" aria-label="Drawing of the opening"></svg>
+  <div id="results"></div>
+  <div class="actions">
+    <button class="copy" id="copy">Copy sizes</button>
+    <button class="clear" id="clear">Clear all</button>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const SIX = 16, M = 8, MIN_LEG = 6*SIX; /* sixteenths; M = 1/2" mull, MIN_LEG = shortest equal leg arch leg. Change here only. */
+
+function parseIn(s){
+  if(s==null) return NaN;
+  s = String(s).trim().replace(/["”″]|in(ches)?$/gi,'').trim();
+  if(!s) return NaN;
+  let m;
+  if((m = s.match(/^(\d+(?:\.\d+)?)\s*(?:-|\s)\s*(\d+)\s*\/\s*(\d+)$/))) return +m[1] + (+m[3] ? m[2]/m[3] : NaN);
+  if((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) return +m[2] ? m[1]/m[2] : NaN;
+  if(/^\d+(?:\.\d+)?$/.test(s) || /^\.\d+$/.test(s)) return +s;
+  return NaN;
+}
+const to16 = x => Math.round(x*SIX);
+const off16 = x => x>0 && Math.abs(x*SIX - Math.round(x*SIX)) > 1e-9;
+function fmt16(t){ /* t in sixteenths */
+  const neg = t<0; t = Math.abs(t);
+  const whole = Math.floor(t/SIX); let num = t%SIX, den = SIX;
+  while(num && num%2===0){ num/=2; den/=2; }
+  const s = num ? (whole ? whole+'-'+num+'/'+den : num+'/'+den) : String(whole);
+  return (neg?'-':'')+s+'"';
+}
+
+const S = {lay:'tb', split:{tb:'even', side:'even', arch2:'even'}, shape:'circle', archSet:'arch'};
+let last = null;
+
+function sync(){
+  document.querySelectorAll('#tiles button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.l===S.lay));
+  const tb = S.lay==='tb', even = tb && S.split.tb==='even', two = S.lay==='arch2', arch = S.lay==='arch' || two, ela = arch && S.shape==='ela';
+  const side = S.lay==='side', byWidth = side || two, split = S.split[S.lay]; /* even, or the unit whose size is set */
+  const [n1,n2] = two ? ['Unit 2','Unit 3'] : ['Unit 1','Unit 2'];
+  $('tbBox').hidden = !(tb || byWidth);
+  $('tbLbl').textContent = 'How do you want to split the '+(byWidth ? 'width' : 'height')+'?';
+  document.querySelector('#tbSeg [data-v=top]').textContent = 'Set '+n1;
+  document.querySelector('#tbSeg [data-v=bottom]').textContent = 'Set '+n2;
+  $('tbHint').textContent = byWidth ? n1+' is on the left. '+n2+' is on the right.' : 'Unit 1 is on top. Unit 2 is on the bottom.';
+  $('setWBox').hidden = !byWidth || split==='even';
+  $('setWLbl').textContent = 'Width of '+(split==='bottom' ? n2 : n1);
+  $('archBox').hidden = !arch;
+  $('legBox').hidden = !ela;
+  $('circleHint').hidden = ela;
+  $('setBox').hidden = !((tb && !even) || ela);
+  if(tb){
+    $('setLbl').textContent = 'Height of '+(S.split.tb==='top' ? 'Unit 1' : 'Unit 2');
+    $('setHint').textContent = 'The other unit gets the rest of the opening, after the 1/2" mull.';
+  } else {
+    $('setLbl').textContent = two ? 'Height of Units 2 and 3' : 'Height of Unit 2';
+    $('setHint').textContent = (two ? 'Units 2 and 3 are the windows' : 'Unit 2 is the window')+' below the arch. Unit 1, the arch, gets the rest of the opening, after the 1/2" mull.';
+  }
+  const press = (id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
+  press('tbSeg', split); press('shapeSeg', S.shape);
+  update();
+}
+
+function update(){
+  markFracs();
+  const out = $('results');
+  const inputs = ['w','h','setH','setW','legH'].map($).filter(el=>!el.closest('[hidden]'));
+  inputs.forEach(el=>{
+    const t = el.value.trim(), x = parseIn(t), frac = /\/\s*(\d+)/.exec(t);
+    el.classList.toggle('bad', !!t && (!(x>0) || off16(x) || (!!frac && ![2,4,8,16].includes(+frac[1]))));
+  });
+  const bad = inputs.filter(el=>el.classList.contains('bad'));
+  if(bad.length){
+    out.innerHTML = '<div class="err">'+bad.map(el=>'"'+el.value.trim().replace(/[<>&"]/g,'')+'"').join(', ')+(bad.length>1?' are':' is')+' not measured to the 1/16". Use whole inches with a 1/2, 1/4, 1/8 or 1/16 fraction, like 68-5/16. Sizes are never rounded.</div>';
+    return show(null);
+  }
+  const even = S.lay==='tb' && S.split.tb==='even';
+  const W = parseIn($('w').value), H = parseIn($('h').value), SV = parseIn($('setH').value);
+  const w16 = W>0 ? to16(W) : 0, h16 = H>0 ? to16(H) : 0, sv = SV>0 ? to16(SV) : 0;
+  const msg = (text, cls) => { out.innerHTML = '<div class="'+(cls||'check')+'">'+text+'</div>'; return show(null); };
+  const err = text => msg(text, 'err');
+  if(!(w16>0 && h16>0)) return msg('Enter the opening width and height to see each unit\'s size.');
+
+  /* units run top to bottom, then left to right. Splits are always exactly equal, so an odd 1/16" can't be split. */
+  /* only suggest a smaller size: a bigger unit won't fit the opening */
+  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". '
+    +(t-1>M+1 ? 'Use the nearest 1/16" below: '+name+' '+fmt16(t-1)+'.' : 'This '+name+' is too small to split evenly.')
+    +' Or set the '+name+' of '+(S.lay==='arch2' ? 'Unit 2 or Unit 3.' : 'Unit 1 or Unit 2.'));
+  /* widths of two units side by side, or null after showing what is missing or wrong */
+  const splitWidth = (n1,n2) => {
+    const avail = w16 - M, split = S.split[S.lay];
+    if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the width.');
+    if(split==='even') return avail%2 ? oddSplit('width', w16) : [avail/2,avail/2];
+    const SW = parseIn($('setW').value), set = SW>0 ? to16(SW) : 0, other = avail - set;
+    if(!set) return msg('Enter the width of '+(split==='top' ? n1 : n2)+'.');
+    if(other<=0) return err('The set width and the 1/2" mull use up the whole opening. Check the width.');
+    return split==='top' ? [set,other] : [other,set];
+  };
+  let units = null, extra = '';
+  const lower = S.lay==='arch2' ? 'Units 2 and 3' : 'Unit 2';
+  if(S.lay==='tb'){
+    if(!even && !sv) return msg('Enter the height of '+(S.split.tb==='top' ? 'Unit 1' : 'Unit 2')+'.');
+    const avail = h16 - M, set = even ? avail/2 : sv, other = avail - set;
+    if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the height.');
+    if(even && avail%2) return oddSplit('height', h16);
+    if(other<=0) return err('The set height and the 1/2" mull use up the whole opening. Check the height.');
+    units = (S.split.tb==='bottom' ? [other,set] : [set,other]).map(h=>({w:w16,h}));
+  } else if(S.lay==='side'){
+    const ws = splitWidth('Unit 1','Unit 2');
+    if(!ws) return;
+    units = ws.map(w=>({w,h:h16}));
+  } else {
+    let arch, below, ws = null;
+    if(S.shape==='circle'){
+      if(w16 % 2) return err('A circle top width can\'t end in a 1/16", because the arch is half the width tall. '+(w16>1 ? 'Use the nearest 1/8" below: width '+fmt16(w16-1)+', or pick' : 'Pick')+' Equal leg arch.');
+      if(S.lay==='arch2' && !(ws = splitWidth('Unit 2','Unit 3'))) return;
+      const rise = w16/2; below = h16 - M - rise;
+      if(below<=0) return err('The arch and the 1/2" mull use up the whole opening. Check the height.');
+      arch = {shape:'Circle top',w:w16,h:rise};
+    } else {
+      if(S.lay==='arch2' && !(ws = splitWidth('Unit 2','Unit 3'))) return;
+      const LV = parseIn($('legH').value), lv = LV>0 ? to16(LV) : 0;
+      if(!sv) return msg('Enter the height of '+lower+'.');
+      if(!lv) return msg('Enter the total leg height: from the bottom of the opening up to where the arch starts.');
+      if(sv + M >= h16) return err(lower+' and the 1/2" mull use up the whole opening. Check the height of '+lower+'.');
+      const leg = lv - M - sv, ah = h16 - M - sv;
+      if(leg < MIN_LEG){
+        const most = lv - M - MIN_LEG; /* tallest window below that still leaves a full leg */
+        return err((leg>0 ? 'The leg would be '+fmt16(leg)+' on each side. ' : '')+'A leg can\'t be less than '+fmt16(MIN_LEG)+'. '
+          +(most>0 ? 'With this total leg, '+lower+' can be '+fmt16(most)+' tall at most.' : 'Check the total leg height.'));
+      }
+      if(ah <= leg) return err('The arch is too short for these legs. Check the opening height and the total leg.');
+      below = sv; arch = {shape:'Equal leg arch',w:w16,h:ah,leg};
+      extra = `<div class="unit"><b>Unit 1 leg, each side</b><div class="size">${fmt16(leg)}</div></div>`
+        + `<div class="check">Measured on site: total height ${fmt16(h16)}, height of ${lower} ${fmt16(sv)}, total leg ${fmt16(lv)} (both sides). Leg = total leg ${fmt16(lv)} minus 1/2" mull minus ${fmt16(sv)}.</div>`;
+    }
+    if(ws){
+      units = [arch,...ws.map(w=>({w,h:below}))];
+    } else units = [arch,{w:w16,h:below}];
+  }
+  units.forEach((u,i)=>{ u.n = 'Unit '+(i+1); if(u.shape) u.n += ' ('+u.shape.toLowerCase()+')'; });
+
+  const check = (name,parts,total) => `<div class="check">${name} check: ${parts.map(fmt16).join(' + 1/2" mull + ')} = ${fmt16(total)} ${parts.reduce((a,b)=>a+b,0)+M*(parts.length-1)===total ? '✓' : 'DOES NOT MATCH, do not order'}</div>`;
+  const row = S.lay==='side' ? units : S.lay==='arch2' ? units.slice(1) : null;
+  out.innerHTML = units.map(u=>`<div class="unit"><b>${u.n}</b><div class="size">${fmt16(u.w)}<small> W ×</small> ${fmt16(u.h)}<small> H</small></div></div>`).join('')
+    + extra
+    + (row ? check('Width', row.map(u=>u.w), w16) : `<div class="check">Width: every unit is the full opening width, ${fmt16(w16)}.</div>`)
+    + (S.lay==='side' ? `<div class="check">Height: every unit is the full opening height, ${fmt16(h16)}.</div>` : check('Height', [units[0].h,units[1].h], h16));
+  last = units;
+  show(units, w16, h16);
+}
+
+function showBar(units){
+  const bar = $('bar');
+  if(units){
+    const row = (n,v) => `<div><span>${n}</span><b>${v}</b></div>`;
+    bar.innerHTML = units.map((u,i) => row('Unit '+(i+1), fmt16(u.w)+' × '+fmt16(u.h)) + (u.leg ? row('Unit 1 leg, each side', fmt16(u.leg)) : '')).join('');
+    return;
+  }
+  const p = document.createElement('p');
+  p.textContent = $('results').textContent;
+  p.classList.toggle('bad', !!$('results').querySelector('.err'));
+  bar.replaceChildren(p);
+}
+
+function show(units, w16, h16){
+  const svg = $('draw');
+  showBar(units);
+  if(!units){ svg.innerHTML = ''; last = null; return; }
+  const VW = 360, VH = 300, pad = 84;
+  const sc = Math.min((VW-2*pad)/w16, (VH-40)/h16);
+  const ow = w16*sc, ox = (VW-ow)/2, oh = h16*sc, oy = (VH-oh)/2;
+  const mh = Math.max(M*sc, 3), line = 'fill="#fff" stroke="#3d8b37" stroke-width="3"';
+  const text = (x,y,t,fill,size,anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" font-size="${size}" font-weight="700" fill="${fill}">${t}</text>`;
+  const mull = (x,y,w,h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#3d8b37"/>`;
+  /* rows of units, top to bottom */
+  const rows = S.lay==='side' ? [units] : S.lay==='arch2' ? [[units[0]],units.slice(1)] : units.map(u=>[u]);
+  let y = oy, s = '', num = 0;
+  rows.forEach((row, i) => {
+    const hh = row[0].h*sc, glass = ow-mh*(row.length-1), sum = row.reduce((a,u)=>a+u.w,0);
+    let x = ox;
+    row.forEach((u, k) => {
+      const ww = glass*u.w/sum;
+      if(u.shape){
+        const lg = (u.leg||0)*sc;
+        s += `<path d="M${x} ${y+hh} L${x} ${y+hh-lg} A${ww/2} ${hh-lg} 0 0 1 ${x+ww} ${y+hh-lg} L${x+ww} ${y+hh} Z" ${line}/>`;
+      } else s += `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" ${line}/>`;
+      if(k) s += mull(x-mh, y, mh, hh);
+      s += text(x+ww/2, y+hh/2+5, (ww<46 ? '' : 'Unit ')+(++num), '#333', 15);
+      x += ww + mh;
+    });
+    s += text(ox+ow+8, y+hh/2+5, fmt16(row[0].h), '#fff', 14, 'start');
+    if(row.length>1) s += text(ox+ow/2, oy+oh+17, (row[0].w===row[1].w ? fmt16(row[0].w)+' wide each' : fmt16(row[0].w)+' and '+fmt16(row[1].w)+' wide'), '#fff', 14);
+    y += hh;
+    if(i < rows.length-1){ s += mull(ox, y, ow, mh); y += mh; }
+  });
+  svg.innerHTML = s;
+}
+
+/* Fraction buttons: phones and tablets have no - or / key, so each size box gets 1/16" buttons. */
+const FR = Array.from({length:16},(_,k)=>{ if(!k) return '0'; let n=k,d=16; while(n%2===0){n/=2;d/=2} return n+'/'+d; });
+const strip = document.createElement('div'); strip.className = 'fracs'; strip.hidden = true;
+strip.setAttribute('role','group');
+strip.innerHTML = '<div class="fracHead">Fraction</div>'+FR.map((f,k)=>`<button type="button" data-k="${k}" aria-pressed="false">${k?f:'Whole'}</button>`).join('');
+let fracEl = null;
+const isSize = el => el && el.matches && el.matches('#w,#h,#setH,#setW,#legH');
+function markFracs(){
+  if(!fracEl) return;
+  const x = parseIn(fracEl.value), k = x>0 ? Math.round((x - Math.floor(x))*16) : -1;
+  /* A circle top is half the width tall, so its width can't use odd sixteenths. */
+  const noSixteenths = fracEl.id==='w' && (S.lay==='arch' || S.lay==='arch2') && S.shape==='circle';
+  strip.querySelectorAll('button').forEach(b=>{
+    b.hidden = noSixteenths && +b.dataset.k%2===1;
+    b.setAttribute('aria-pressed', fracEl.value.trim()!=='' && +b.dataset.k===k);
+  });
+}
+function showFracs(el){
+  fracEl = el;
+  el.closest('.field').after(strip);
+  strip.querySelector('.fracHead').textContent = 'Fraction for '+((el.labels&&el.labels[0]&&el.labels[0].textContent)||'this size').toLowerCase();
+  markFracs(); strip.hidden = false;
+}
+const hideFracsSoon = () => setTimeout(()=>{ if(!isSize(document.activeElement) && !strip.contains(document.activeElement)) strip.hidden = true; }, 300);
+document.addEventListener('focusin', e=>{ if(isSize(e.target)) showFracs(e.target); else if(!strip.contains(e.target)) hideFracsSoon(); });
+document.addEventListener('focusout', e=>{ if(e.target===fracEl) hideFracsSoon(); });
+strip.addEventListener('pointerdown', e=>e.preventDefault()); /* keeps the box focused */
+strip.addEventListener('click', e=>{
+  const b = e.target.closest('button[data-k]'); if(!b || !fracEl) return;
+  const m = fracEl.value.match(/^\s*(\d+)/), whole = m ? m[1] : '', k = +b.dataset.k;
+  fracEl.value = k ? (whole && +whole ? whole+'-'+FR[k] : FR[k]) : (whole || '0');
+  fracEl.dispatchEvent(new Event('input',{bubbles:true}));
+  fracEl.focus();
+});
+
+/* events */
+['w','h','setH','setW','legH'].forEach(id=>$(id).addEventListener('input', update));
+document.querySelectorAll('#tiles button').forEach(b=>b.addEventListener('click',()=>{ S.lay = b.dataset.l; sync(); }));
+document.querySelectorAll('#tbSeg button').forEach(b=>b.addEventListener('click',()=>{ S.split[S.lay] = b.dataset.v; sync(); }));
+document.querySelectorAll('#shapeSeg button').forEach(b=>b.addEventListener('click',()=>{ S.shape = b.dataset.v; sync(); }));
+$('copy').addEventListener('click', async ()=>{
+  if(!last) return;
+  const txt = last.map(({n,w,h,leg})=>`${n}: ${fmt16(w)} W x ${fmt16(h)} H` + (leg ? ` (legs ${fmt16(leg)} each side)` : '')).join('\n');
+  const b = $('copy');
+  try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; } catch(e){ b.textContent = 'Copy blocked: select the sizes instead'; }
+  setTimeout(()=>b.textContent = 'Copy sizes', 1800);
+});
+$('clear').addEventListener('click', ()=>{
+  ['w','h','setH','setW','legH'].forEach(id=>$(id).value='');
+  Object.assign(S, {lay:'tb', split:{tb:'even', side:'even', arch2:'even'}, shape:'circle', archSet:'arch'});
+  sync(); $('w').focus();
+});
+sync();
+</script>
+</body>
+</html>

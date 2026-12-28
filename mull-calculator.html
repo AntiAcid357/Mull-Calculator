@@ -123,14 +123,6 @@ button{font-size:16px;min-height:46px}
   </div>
 
 
-  <div id="tbBox" class="field" hidden>
-    <span class="lbl" id="tbLbl">How do you want to split the height?</span>
-    <div class="seg" role="group" aria-labelledby="tbLbl" id="tbSeg">
-      <button data-v="even" aria-pressed="true">Even split</button><button data-v="top" aria-pressed="false">Set Unit 1</button><button data-v="bottom" aria-pressed="false">Set Unit 2</button>
-    </div>
-    <div class="hint" id="tbHint">Unit 1 is on top. Unit 2 is on the bottom.</div>
-  </div>
-
   <div id="archBox" class="field" hidden>
     <span class="lbl" id="shapeLbl">Shape on top</span>
     <div class="seg" role="group" aria-labelledby="shapeLbl" id="shapeSeg">
@@ -140,16 +132,24 @@ button{font-size:16px;min-height:46px}
     <div id="elaBox" hidden></div>
   </div>
 
-  <div id="setBox" class="field" hidden>
-    <label for="setH" id="setLbl">Height</label>
-    <input id="setH" type="text" inputmode="decimal" autocomplete="off">
-    <div class="hint" id="setHint"></div>
+  <div id="tbBox" class="field" hidden>
+    <span class="lbl" id="tbLbl">How do you want to split the height?</span>
+    <div class="seg" role="group" aria-labelledby="tbLbl" id="tbSeg">
+      <button data-v="even" aria-pressed="true">Even split</button><button data-v="top" aria-pressed="false">Set Unit 1</button><button data-v="bottom" aria-pressed="false">Set Unit 2</button>
+    </div>
+    <div class="hint" id="tbHint">Unit 1 is on top. Unit 2 is on the bottom.</div>
   </div>
 
   <div id="setWBox" class="field" hidden>
     <label for="setW" id="setWLbl">Width</label>
     <input id="setW" type="text" inputmode="decimal" autocomplete="off">
     <div class="hint">The other unit gets the rest of the opening, after the 1/2" mull.</div>
+  </div>
+
+  <div id="setBox" class="field" hidden>
+    <label for="setH" id="setLbl">Height</label>
+    <input id="setH" type="text" inputmode="decimal" autocomplete="off">
+    <div class="hint" id="setHint"></div>
   </div>
 
 </section>
@@ -189,24 +189,27 @@ function fmt16(t){ /* t in sixteenths */
   return (neg?'-':'')+s+'"';
 }
 
-const S = {lay:'tb', tbSet:'even', sideSet:'even', shape:'circle', archSet:'arch'};
+const S = {lay:'tb', split:{tb:'even', side:'even', arch2:'even'}, shape:'circle', archSet:'arch'};
 let last = null;
 
 function sync(){
   document.querySelectorAll('#tiles button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.l===S.lay));
-  const tb = S.lay==='tb', even = tb && S.tbSet==='even', two = S.lay==='arch2', arch = S.lay==='arch' || two, ela = arch && S.shape==='ela';
-  const side = S.lay==='side', split = side ? S.sideSet : S.tbSet; /* even, or the unit whose size is set */
-  $('tbBox').hidden = !(tb || side);
-  $('tbLbl').textContent = 'How do you want to split the '+(side ? 'width' : 'height')+'?';
-  $('tbHint').textContent = side ? 'Unit 1 is on the left. Unit 2 is on the right.' : 'Unit 1 is on top. Unit 2 is on the bottom.';
-  $('setWBox').hidden = !side || split==='even';
-  $('setWLbl').textContent = 'Width of '+(split==='bottom' ? 'Unit 2' : 'Unit 1');
+  const tb = S.lay==='tb', even = tb && S.split.tb==='even', two = S.lay==='arch2', arch = S.lay==='arch' || two, ela = arch && S.shape==='ela';
+  const side = S.lay==='side', byWidth = side || two, split = S.split[S.lay]; /* even, or the unit whose size is set */
+  const [n1,n2] = two ? ['Unit 2','Unit 3'] : ['Unit 1','Unit 2'];
+  $('tbBox').hidden = !(tb || byWidth);
+  $('tbLbl').textContent = 'How do you want to split the '+(byWidth ? 'width' : 'height')+'?';
+  document.querySelector('#tbSeg [data-v=top]').textContent = 'Set '+n1;
+  document.querySelector('#tbSeg [data-v=bottom]').textContent = 'Set '+n2;
+  $('tbHint').textContent = byWidth ? n1+' is on the left. '+n2+' is on the right.' : 'Unit 1 is on top. Unit 2 is on the bottom.';
+  $('setWBox').hidden = !byWidth || split==='even';
+  $('setWLbl').textContent = 'Width of '+(split==='bottom' ? n2 : n1);
   $('archBox').hidden = !arch;
   $('legBox').hidden = !ela;
   $('circleHint').hidden = ela;
   $('setBox').hidden = !((tb && !even) || ela);
   if(tb){
-    $('setLbl').textContent = 'Height of '+(S.tbSet==='top' ? 'Unit 1' : 'Unit 2');
+    $('setLbl').textContent = 'Height of '+(S.split.tb==='top' ? 'Unit 1' : 'Unit 2');
     $('setHint').textContent = 'The other unit gets the rest of the opening, after the 1/2" mull.';
   } else {
     $('setLbl').textContent = two ? 'Height of Units 2 and 3' : 'Height of Unit 2';
@@ -230,7 +233,7 @@ function update(){
     out.innerHTML = '<div class="err">'+bad.map(el=>'"'+el.value.trim().replace(/[<>&"]/g,'')+'"').join(', ')+(bad.length>1?' are':' is')+' not measured to the 1/16". Use whole inches with a 1/2, 1/4, 1/8 or 1/16 fraction, like 68-5/16. Sizes are never rounded.</div>';
     return show(null);
   }
-  const even = S.lay==='tb' && S.tbSet==='even';
+  const even = S.lay==='tb' && S.split.tb==='even';
   const W = parseIn($('w').value), H = parseIn($('h').value), SV = parseIn($('setH').value);
   const w16 = W>0 ? to16(W) : 0, h16 = H>0 ? to16(H) : 0, sv = SV>0 ? to16(SV) : 0;
   const msg = (text, cls) => { out.innerHTML = '<div class="'+(cls||'check')+'">'+text+'</div>'; return show(null); };
@@ -238,37 +241,40 @@ function update(){
   if(!(w16>0 && h16>0)) return msg('Enter the opening width and height to see each unit\'s size.');
 
   /* units run top to bottom, then left to right. Splits are always exactly equal, so an odd 1/16" can't be split. */
-  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". Find the nearest 1/16": '+name+' '+(t-1>M+1 ? fmt16(t-1)+' or ' : '')+fmt16(t+1)+'.'+(S.lay==='arch2' ? '' : ' Or set the '+name+' of Unit 1 or Unit 2.'));
+  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". Find the nearest 1/16": '+name+' '+(t-1>M+1 ? fmt16(t-1)+' or ' : '')+fmt16(t+1)+'.'+' Or set the '+name+' of '+(S.lay==='arch2' ? 'Unit 2 or Unit 3.' : 'Unit 1 or Unit 2.'));
+  /* widths of two units side by side, or null after showing what is missing or wrong */
+  const splitWidth = (n1,n2) => {
+    const avail = w16 - M, split = S.split[S.lay];
+    if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the width.');
+    if(split==='even') return avail%2 ? oddSplit('width', w16) : [avail/2,avail/2];
+    const SW = parseIn($('setW').value), set = SW>0 ? to16(SW) : 0, other = avail - set;
+    if(!set) return msg('Enter the width of '+(split==='top' ? n1 : n2)+'.');
+    if(other<=0) return err('The set width and the 1/2" mull use up the whole opening. Check the width.');
+    return split==='top' ? [set,other] : [other,set];
+  };
   let units = null, extra = '';
   const lower = S.lay==='arch2' ? 'Units 2 and 3' : 'Unit 2';
   if(S.lay==='tb'){
-    if(!even && !sv) return msg('Enter the height of '+(S.tbSet==='top' ? 'Unit 1' : 'Unit 2')+'.');
+    if(!even && !sv) return msg('Enter the height of '+(S.split.tb==='top' ? 'Unit 1' : 'Unit 2')+'.');
     const avail = h16 - M, set = even ? avail/2 : sv, other = avail - set;
     if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the height.');
     if(even && avail%2) return oddSplit('height', h16);
     if(other<=0) return err('The set height and the 1/2" mull use up the whole opening. Check the height.');
-    units = (S.tbSet==='bottom' ? [other,set] : [set,other]).map(h=>({w:w16,h}));
+    units = (S.split.tb==='bottom' ? [other,set] : [set,other]).map(h=>({w:w16,h}));
   } else if(S.lay==='side'){
-    const avail = w16 - M;
-    if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the width.');
-    if(S.sideSet==='even'){
-      if(avail%2) return oddSplit('width', w16);
-      units = [{w:avail/2,h:h16},{w:avail/2,h:h16}];
-    } else {
-      const SW = parseIn($('setW').value), set = SW>0 ? to16(SW) : 0, other = avail - set;
-      if(!set) return msg('Enter the width of '+(S.sideSet==='top' ? 'Unit 1' : 'Unit 2')+'.');
-      if(other<=0) return err('The set width and the 1/2" mull use up the whole opening. Check the width.');
-      units = (S.sideSet==='top' ? [set,other] : [other,set]).map(w=>({w,h:h16}));
-    }
+    const ws = splitWidth('Unit 1','Unit 2');
+    if(!ws) return;
+    units = ws.map(w=>({w,h:h16}));
   } else {
-    let arch, below;
+    let arch, below, ws = null;
     if(S.shape==='circle'){
       if(w16 % 2) return err('A circle top width can\'t end in a 1/16", because the arch is half the width tall. Use the nearest 1/8", or pick Equal leg arch.');
+      if(S.lay==='arch2' && !(ws = splitWidth('Unit 2','Unit 3'))) return;
       const rise = w16/2; below = h16 - M - rise;
       if(below<=0) return err('The arch and the 1/2" mull use up the whole opening. Check the height.');
       arch = {shape:'Circle top',w:w16,h:rise};
     } else {
-      if(S.lay==='arch2' && w16>M && (w16-M)%2) return oddSplit('width', w16);
+      if(S.lay==='arch2' && !(ws = splitWidth('Unit 2','Unit 3'))) return;
       const LV = parseIn($('legH').value), lv = LV>0 ? to16(LV) : 0;
       if(!sv) return msg('Enter the height of '+lower+'.');
       if(!lv) return msg('Enter the total leg height: from the bottom of the opening up to where the arch starts.');
@@ -280,10 +286,8 @@ function update(){
       extra = `<div class="unit"><b>Unit 1 leg, each side</b><div class="size">${fmt16(leg)}</div></div>`
         + `<div class="check">Measured on site: total height ${fmt16(h16)}, height of ${lower} ${fmt16(sv)}, total leg ${fmt16(lv)} (both sides). Leg = total leg ${fmt16(lv)} minus 1/2" mull minus ${fmt16(sv)}.</div>`;
     }
-    if(S.lay==='arch2'){
-      const avail = w16 - M;
-      if(avail<=0) return err('The 1/2" mull uses up the whole width. Check the width.');
-      units = [arch,{w:avail/2,h:below},{w:avail/2,h:below}];
+    if(ws){
+      units = [arch,...ws.map(w=>({w,h:below}))];
     } else units = [arch,{w:w16,h:below}];
   }
   units.forEach((u,i)=>{ u.n = 'Unit '+(i+1); if(u.shape) u.n += ' ('+u.shape.toLowerCase()+')'; });
@@ -383,7 +387,7 @@ strip.addEventListener('click', e=>{
 /* events */
 ['w','h','setH','setW','legH'].forEach(id=>$(id).addEventListener('input', update));
 document.querySelectorAll('#tiles button').forEach(b=>b.addEventListener('click',()=>{ S.lay = b.dataset.l; sync(); }));
-document.querySelectorAll('#tbSeg button').forEach(b=>b.addEventListener('click',()=>{ S[S.lay==='side' ? 'sideSet' : 'tbSet'] = b.dataset.v; sync(); }));
+document.querySelectorAll('#tbSeg button').forEach(b=>b.addEventListener('click',()=>{ S.split[S.lay] = b.dataset.v; sync(); }));
 document.querySelectorAll('#shapeSeg button').forEach(b=>b.addEventListener('click',()=>{ S.shape = b.dataset.v; sync(); }));
 $('copy').addEventListener('click', async ()=>{
   if(!last) return;
@@ -394,7 +398,7 @@ $('copy').addEventListener('click', async ()=>{
 });
 $('clear').addEventListener('click', ()=>{
   ['w','h','setH','setW','legH'].forEach(id=>$(id).value='');
-  Object.assign(S, {lay:'tb', tbSet:'even', sideSet:'even', shape:'circle', archSet:'arch'});
+  Object.assign(S, {lay:'tb', split:{tb:'even', side:'even', arch2:'even'}, shape:'circle', archSet:'arch'});
   sync(); $('w').focus();
 });
 sync();

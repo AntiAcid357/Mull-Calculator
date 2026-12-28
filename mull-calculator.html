@@ -88,7 +88,7 @@ button{font-size:16px;min-height:46px}
 #draw:empty{display:none}
 .unit{padding:8px 0}
 .unit b{font-size:14px}
-.size{font-size:clamp(22px,7.2vw,28px)}
+.size{font-size:clamp(20px,6.6vw,28px)}
 .check{font-size:14px;margin-top:6px}
 .actions{margin-top:10px}
 .actions button{flex:1}
@@ -98,7 +98,7 @@ button{font-size:16px;min-height:46px}
 <body>
 <header>
   <h1>Window Mull Calculator</h1>
-  <p>Pick the layout, type the opening, and get each unit's size. Every size is measured to the 1/16". Units are separated by a 1/2" mull.</p>
+  <p>Pick the layout, type the opening, and get each unit's size. Measure openings to the 1/16". Units are separated by a 1/2" mull.</p>
 </header>
 <div id="bar" aria-hidden="true"></div>
 <main>
@@ -126,8 +126,9 @@ button{font-size:16px;min-height:46px}
   <div id="tbBox" class="field" hidden>
     <span class="lbl" id="tbLbl">Which unit has the set height?</span>
     <div class="seg" role="group" aria-labelledby="tbLbl" id="tbSeg">
-      <button data-v="top" aria-pressed="true">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button><button data-v="even" aria-pressed="false">Even split</button>
+      <button data-v="top" aria-pressed="true">Unit 1</button><button data-v="bottom" aria-pressed="false">Unit 2</button><button data-v="even" aria-pressed="false">Even split</button>
     </div>
+    <div class="hint">Unit 1 is on top. Unit 2 is on the bottom.</div>
   </div>
 
   <div id="archBox" class="field" hidden>
@@ -145,16 +146,6 @@ button{font-size:16px;min-height:46px}
     <div class="hint" id="setHint"></div>
   </div>
 
-  <div id="pickBox" class="field" hidden>
-    <span class="lbl" id="pickLbl">The extra 1/16" goes to</span>
-    <div class="seg" role="group" aria-labelledby="pickLbl" id="pickSeg">
-      <button data-v="top" aria-pressed="false">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button>
-    </div>
-    <div class="seg" role="group" aria-label="Window that takes the extra" id="sidePickSeg" hidden>
-      <button data-v="left" aria-pressed="false">Left</button><button data-v="right" aria-pressed="false">Right</button>
-    </div>
-    <div class="hint">The two units can't split evenly to the 1/16". Pick the one that takes the extra.</div>
-  </div>
 </section>
 
 <section class="card results">
@@ -184,22 +175,19 @@ function parseIn(s){
 }
 const to16 = x => Math.round(x*SIX);
 const off16 = x => x>0 && Math.abs(x*SIX - Math.round(x*SIX)) > 1e-9;
-function fmt16(t){ /* t in sixteenths */
-  const neg = t<0; t = Math.abs(t);
-  const whole = Math.floor(t/SIX); let num = t%SIX, den = SIX;
+function fmt16(t){ /* t in sixteenths; an even split can land on a half, which shows as a 32nd */
+  const neg = t<0; t = Math.abs(t)*2;
+  let den = SIX*2, num = t%den; const whole = Math.floor(t/den);
   while(num && num%2===0){ num/=2; den/=2; }
   const s = num ? (whole ? whole+'-'+num+'/'+den : num+'/'+den) : String(whole);
   return (neg?'-':'')+s+'"';
 }
 
-const S = {lay:'tb', tbSet:'top', shape:'circle', archSet:'arch', pick:null, sidePick:null};
+const S = {lay:'tb', tbSet:'top', shape:'circle', archSet:'arch'};
 let last = null;
 
 function sync(){
   document.querySelectorAll('#tiles button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.l===S.lay));
-  const side = S.lay==='side' || S.lay==='arch2';
-  $('pickLbl').textContent = side ? 'The extra 1/16" goes to' : 'The extra 1/16" goes to';
-  $('pickSeg').hidden = side; $('sidePickSeg').hidden = !side;
   const tb = S.lay==='tb', even = tb && S.tbSet==='even', two = S.lay==='arch2', arch = S.lay==='arch' || two, ela = arch && S.shape==='ela';
   $('tbBox').hidden = !tb;
   $('archBox').hidden = !arch;
@@ -207,14 +195,14 @@ function sync(){
   $('circleHint').hidden = ela;
   $('setBox').hidden = !((tb && !even) || ela);
   if(tb){
-    $('setLbl').textContent = 'Height of the '+S.tbSet+' unit';
+    $('setLbl').textContent = 'Height of '+(S.tbSet==='top' ? 'Unit 1' : 'Unit 2');
     $('setHint').textContent = 'The other unit gets the rest of the opening, after the 1/2" mull.';
   } else {
-    $('setLbl').textContent = two ? 'Height of the windows below' : 'Window below height';
-    $('setHint').textContent = 'Where the '+(two ? 'windows below meet' : 'window below meets')+' the arch. The arch piece gets the rest of the opening, after the 1/2" mull.';
+    $('setLbl').textContent = two ? 'Height of Units 2 and 3' : 'Height of Unit 2';
+    $('setHint').textContent = (two ? 'Units 2 and 3 are the windows' : 'Unit 2 is the window')+' below the arch. Unit 1, the arch, gets the rest of the opening, after the 1/2" mull.';
   }
   const press = (id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
-  press('tbSeg', S.tbSet); press('shapeSeg', S.shape); press('pickSeg', S.pick||''); press('sidePickSeg', S.sidePick||'');
+  press('tbSeg', S.tbSet); press('shapeSeg', S.shape);
   update();
 }
 
@@ -236,80 +224,54 @@ function update(){
   const w16 = W>0 ? to16(W) : 0, h16 = H>0 ? to16(H) : 0, sv = SV>0 ? to16(SV) : 0;
   const msg = (text, cls) => { out.innerHTML = '<div class="'+(cls||'check')+'">'+text+'</div>'; return show(null); };
   const err = text => msg(text, 'err');
-  $('pickBox').hidden = !((even && (h16-M)%2===1) || ((S.lay==='side' || (S.lay==='arch2' && S.shape==='ela')) && (w16-M)%2===1));
   if(!(w16>0 && h16>0)) return msg('Enter the opening width and height to see each unit\'s size.');
 
+  /* units run top to bottom, then left to right. Splits are always exactly equal. */
   let units = null, extra = '';
-  if(S.lay==='tb' && !even){
-    if(!sv) return msg('Enter the height of the '+S.tbSet+' unit.');
-    const other = h16 - M - sv;
+  const lower = S.lay==='arch2' ? 'Units 2 and 3' : 'Unit 2';
+  if(S.lay==='tb'){
+    if(!even && !sv) return msg('Enter the height of '+(S.tbSet==='top' ? 'Unit 1' : 'Unit 2')+'.');
+    const avail = h16 - M, set = even ? avail/2 : sv, other = avail - set;
+    if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the height.');
     if(other<=0) return err('The set height and the 1/2" mull use up the whole opening. Check the height.');
-    units = S.tbSet==='top' ? [['Top',w16,sv],['Bottom',w16,other]] : [['Top',w16,other],['Bottom',w16,sv]];
+    units = (S.tbSet==='bottom' ? [other,set] : [set,other]).map(h=>({w:w16,h}));
   } else if(S.lay==='side'){
     const avail = w16 - M;
     if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the width.');
-    const odd = avail % 2 === 1;
-    if(odd && !S.sidePick) return msg('Pick which window takes the extra 1/16" (below the sizes box).');
-    const base = Math.floor(avail/2);
-    units = [['Left',base+(odd&&S.sidePick==='left'?1:0),h16],['Right',base+(odd&&S.sidePick==='right'?1:0),h16]];
-    if(odd) extra = (S.sidePick==='left'?'Left':'Right')+' takes the extra 1/16" (your pick).';
-  } else if(even){
-    const avail = h16 - M;
-    if(avail<=0) return err('The 1/2" mull uses up the whole opening. Check the height.');
-    const odd = avail % 2 === 1;
-    if(odd && !S.pick) return msg('Pick which unit takes the extra 1/16" (below the sizes box).');
-    const base = Math.floor(avail/2);
-    units = [['Top',w16,base+(odd&&S.pick==='top'?1:0)],['Bottom',w16,base+(odd&&S.pick==='bottom'?1:0)]];
-    if(odd) extra = (S.pick==='top'?'Top':'Bottom')+' takes the extra 1/16" (your pick).';
-  } else if(S.shape==='circle'){
-    if(w16 % 2) return err('A circle top width can\'t end in a 1/16", because the arch is half the width tall. Use the nearest 1/8", or pick Equal leg arch.');
-    const rise = w16/2, below = h16 - M - rise;
-    if(below<=0) return err('The arch and the 1/2" mull use up the whole opening. Check the height.');
-    units = [['Circle top',w16,rise],['Window below',w16,below]];
+    units = [{w:avail/2,h:h16},{w:avail/2,h:h16}];
   } else {
-    const lv = parseIn($('legH').value) > 0 ? to16(parseIn($('legH').value)) : 0;
-    if(!sv) return msg('Enter the window below height.');
-    if(!lv) return msg('Enter the total leg height: from the bottom of the opening up to where the arch starts.');
-    if(sv + M >= h16) return err('The window below and the 1/2" mull use up the whole opening. Check the window height.');
-    const legs = lv - M - sv;
-    const arch = h16 - M - sv;
-    if(legs <= 0) return err('The total leg must be taller than the window below plus the 1/2" mull. Check the total leg.');
-    if(arch <= legs) return err('The arch piece is too short for these legs. Check the total height and the total leg.');
-    units = [['Equal leg arch',w16,arch,legs],['Window below',w16,sv]];
-    extra = `<div class="unit"><b>Equal leg, each side</b><div class="size">${fmt16(legs)}</div></div>`
-      + `<div class="check">Measured on site: total height ${fmt16(h16)}, window below ${fmt16(sv)}, total leg ${fmt16(lv)} (both sides). Leg = total leg ${fmt16(lv)} minus 1/2" mull minus window below ${fmt16(sv)}.</div>`;
+    let arch, below;
+    if(S.shape==='circle'){
+      if(w16 % 2) return err('A circle top width can\'t end in a 1/16", because the arch is half the width tall. Use the nearest 1/8", or pick Equal leg arch.');
+      const rise = w16/2; below = h16 - M - rise;
+      if(below<=0) return err('The arch and the 1/2" mull use up the whole opening. Check the height.');
+      arch = {shape:'Circle top',w:w16,h:rise};
+    } else {
+      const LV = parseIn($('legH').value), lv = LV>0 ? to16(LV) : 0;
+      if(!sv) return msg('Enter the height of '+lower+'.');
+      if(!lv) return msg('Enter the total leg height: from the bottom of the opening up to where the arch starts.');
+      if(sv + M >= h16) return err(lower+' and the 1/2" mull use up the whole opening. Check the height of '+lower+'.');
+      const leg = lv - M - sv, ah = h16 - M - sv;
+      if(leg <= 0) return err('The total leg must be taller than '+lower+' plus the 1/2" mull. Check the total leg.');
+      if(ah <= leg) return err('The arch is too short for these legs. Check the opening height and the total leg.');
+      below = sv; arch = {shape:'Equal leg arch',w:w16,h:ah,leg};
+      extra = `<div class="unit"><b>Unit 1 leg, each side</b><div class="size">${fmt16(leg)}</div></div>`
+        + `<div class="check">Measured on site: total height ${fmt16(h16)}, height of ${lower} ${fmt16(sv)}, total leg ${fmt16(lv)} (both sides). Leg = total leg ${fmt16(lv)} minus 1/2" mull minus ${fmt16(sv)}.</div>`;
+    }
+    if(S.lay==='arch2'){
+      const avail = w16 - M;
+      if(avail<=0) return err('The 1/2" mull uses up the whole width. Check the width.');
+      units = [arch,{w:avail/2,h:below},{w:avail/2,h:below}];
+    } else units = [arch,{w:w16,h:below}];
   }
+  units.forEach((u,i)=>{ u.n = 'Unit '+(i+1); if(u.shape) u.n += ' ('+u.shape.toLowerCase()+')'; });
 
-  if(S.lay==='arch2'){
-    const [top, [, , bh]] = units, avail = w16 - M;
-    if(avail<2) return err('The 1/2" mull uses up the whole width. Check the width.');
-    const odd = avail % 2 === 1;
-    if(odd && !S.sidePick) return msg('Pick which window takes the extra 1/16" (below the sizes box).');
-    const base = Math.floor(avail/2), lw = base+(odd&&S.sidePick==='left'?1:0), rw = base+(odd&&S.sidePick==='right'?1:0);
-    units = [top, ['Left window',lw,bh], ['Right window',rw,bh]];
-    const okW = lw+M+rw===w16, okH = top[2]+M+bh===h16, mark = ok => ok ? '✓' : 'DOES NOT MATCH, do not order';
-    out.innerHTML = units.map(([n,w,h])=>`<div class="unit"><b>${n}</b><div class="size">${fmt16(w)}<small> W ×</small> ${fmt16(h)}<small> H</small></div></div>`).join('')
-      + extra
-      + (odd ? `<div class="check">${S.sidePick==='left'?'Left':'Right'} takes the extra 1/16" (your pick).</div>` : '')
-      + `<div class="check">Width check: ${fmt16(lw)} + 1/2" mull + ${fmt16(rw)} = ${fmt16(w16)} ${mark(okW)}</div>`
-      + `<div class="check">Height check: ${fmt16(top[2])} + 1/2" mull + ${fmt16(bh)} = ${fmt16(h16)} ${mark(okH)}</div>`;
-    last = units;
-    return show(units, w16, h16);
-  }
-  if(S.lay==='side'){
-    const sumW = units.reduce((a,u)=>a+u[1],0) + M;
-    out.innerHTML = units.map(([n,w,h])=>`<div class="unit"><b>${n} window</b><div class="size">${fmt16(w)}<small> W ×</small> ${fmt16(h)}<small> H</small></div></div>`).join('')
-      + (extra ? `<div class="check">${extra}</div>` : '')
-      + `<div class="check">Width check: ${units.map(u=>fmt16(u[1])).join(' + ')} + 1/2" mull = ${fmt16(sumW)} ${sumW===w16 ? '✓' : 'DOES NOT MATCH, do not order'}</div>`
-      + `<div class="check">Height: every window is the full opening height, ${fmt16(h16)}.</div>`;
-    last = units.map(([n,w,h])=>[n+' window',w,h]);
-    return show(units.map(([n,w,h])=>[n,w,h]), w16, h16, true);
-  }
-  const total = units.reduce((a,u)=>a+u[2],0) + M*(units.length-1);
-  out.innerHTML = units.map(([n,w,h])=>`<div class="unit"><b>${n}</b><div class="size">${fmt16(w)}<small> W ×</small> ${fmt16(h)}<small> H</small></div></div>`).join('')
-    + (extra ? (extra.startsWith('<') ? extra : `<div class="check">${extra}</div>`) : '')
-    + `<div class="check">Width: every unit is the full opening width, ${fmt16(w16)}.</div>`
-    + `<div class="check">Height check: ${units.map(u=>fmt16(u[2])).join(' + 1/2" mull + ')} = ${fmt16(h16)} ${total===h16 ? '✓' : 'DOES NOT MATCH, do not order'}</div>`;
+  const check = (name,parts,total) => `<div class="check">${name} check: ${parts.map(fmt16).join(' + 1/2" mull + ')} = ${fmt16(total)} ${parts.reduce((a,b)=>a+b,0)+M*(parts.length-1)===total ? '✓' : 'DOES NOT MATCH, do not order'}</div>`;
+  const row = S.lay==='side' ? units : S.lay==='arch2' ? units.slice(1) : null;
+  out.innerHTML = units.map(u=>`<div class="unit"><b>${u.n}</b><div class="size">${fmt16(u.w)}<small> W ×</small> ${fmt16(u.h)}<small> H</small></div></div>`).join('')
+    + extra
+    + (row ? check('Width', row.map(u=>u.w), w16) : `<div class="check">Width: every unit is the full opening width, ${fmt16(w16)}.</div>`)
+    + (S.lay==='side' ? `<div class="check">Height: every unit is the full opening height, ${fmt16(h16)}.</div>` : check('Height', [units[0].h,units[1].h], h16));
   last = units;
   show(units, w16, h16);
 }
@@ -318,7 +280,7 @@ function showBar(units){
   const bar = $('bar');
   if(units){
     const row = (n,v) => `<div><span>${n}</span><b>${v}</b></div>`;
-    bar.innerHTML = units.map(([n,w,h,leg]) => row(n, fmt16(w)+' × '+fmt16(h)) + (leg ? row('Equal leg, each side', fmt16(leg)) : '')).join('');
+    bar.innerHTML = units.map((u,i) => row('Unit '+(i+1), fmt16(u.w)+' × '+fmt16(u.h)) + (u.leg ? row('Unit 1 leg, each side', fmt16(u.leg)) : '')).join('');
     return;
   }
   const p = document.createElement('p');
@@ -327,51 +289,34 @@ function showBar(units){
   bar.replaceChildren(p);
 }
 
-function show(units, w16, h16, sideMode){
+function show(units, w16, h16){
   const svg = $('draw');
   showBar(units);
   if(!units){ svg.innerHTML = ''; last = null; return; }
-  const VW = 360, VH = 300, pad = 70;
+  const VW = 360, VH = 300, pad = 84;
   const sc = Math.min((VW-2*pad)/w16, (VH-40)/h16);
   const ow = w16*sc, ox = (VW-ow)/2, oh = h16*sc, oy = (VH-oh)/2;
-  const mh = Math.max(M*sc, 3);
-  let y = oy, s = '';
-  if(sideMode){
-    let x = ox;
-    units.forEach(([n,w,h], i) => {
-      const ww = w*sc;
-      s += `<rect x="${x}" y="${oy}" width="${ww}" height="${oh}" fill="#fff" stroke="#3d8b37" stroke-width="3"/>`;
-      s += `<text x="${x+ww/2}" y="${oy+oh/2+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#333">${n}</text>`;
-      s += `<text x="${x+ww/2}" y="${oy+oh+20}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${fmt16(w)}</text>`;
-      x += ww;
-      if(i < units.length-1){ s += `<rect x="${x}" y="${oy}" width="${mh}" height="${oh}" fill="#3d8b37"/>`; x += mh; }
+  const mh = Math.max(M*sc, 3), line = 'fill="#fff" stroke="#3d8b37" stroke-width="3"';
+  const text = (x,y,t,fill,size,anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" font-size="${size}" font-weight="700" fill="${fill}">${t}</text>`;
+  const mull = (x,y,w,h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#3d8b37"/>`;
+  /* rows of units, top to bottom */
+  const rows = S.lay==='side' ? [units] : S.lay==='arch2' ? [[units[0]],units.slice(1)] : units.map(u=>[u]);
+  let y = oy, s = '', num = 0;
+  rows.forEach((row, i) => {
+    const hh = row[0].h*sc, ww = (ow-mh*(row.length-1))/row.length;
+    row.forEach((u, k) => {
+      const x = ox + k*(ww+mh);
+      if(u.shape){
+        const lg = (u.leg||0)*sc;
+        s += `<path d="M${x} ${y+hh} L${x} ${y+hh-lg} A${ww/2} ${hh-lg} 0 0 1 ${x+ww} ${y+hh-lg} L${x+ww} ${y+hh} Z" ${line}/>`;
+      } else s += `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" ${line}/>`;
+      if(k) s += mull(x-mh, y, mh, hh);
+      s += text(x+ww/2, y+hh/2+5, 'Unit '+(++num), '#333', 15);
     });
-    svg.innerHTML = s;
-    return;
-  }
-  const label = (x,y,t) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${t}</text>`;
-  units.forEach(([n,w,h], i) => {
-    const hh = h*sc;
-    if(n==='Left window' || n==='Right window'){ /* two windows under an arch share one row */
-      const ww = (ow-mh)*w/(w16-M), x = n==='Left window' ? ox : ox+ow-ww;
-      s += `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" fill="#fff" stroke="#3d8b37" stroke-width="3"/>`;
-      s += `<text x="${x+ww/2}" y="${y+hh/2+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#333">${n.split(' ')[0]}</text>`;
-      if(n==='Left window') s += `<rect x="${ox+ww}" y="${y}" width="${mh}" height="${hh}" fill="#3d8b37"/>` + label(ox-34, oy+oh+16, 'L '+fmt16(w));
-      else s += label(ox+ow+34, oy+oh+16, 'R '+fmt16(w)) + `<text x="${ox+ow+8}" y="${y+hh/2+5}" font-size="14" font-weight="700" fill="#fff">${fmt16(h)}</text>`;
-      return;
-    }
-    if(n==='Circle top'){
-      s += `<path d="M${ox} ${y+hh} A${ow/2} ${hh} 0 0 1 ${ox+ow} ${y+hh} Z" fill="#fff" stroke="#3d8b37" stroke-width="3"/>`;
-    } else if(n==='Equal leg arch'){
-      const lg = units[i][3]*sc;
-      s += `<path d="M${ox} ${y+hh} L${ox} ${y+hh-lg} A${ow/2} ${hh-lg} 0 0 1 ${ox+ow} ${y+hh-lg} L${ox+ow} ${y+hh} Z" fill="#fff" stroke="#3d8b37" stroke-width="3"/>`;
-    } else {
-      s += `<rect x="${ox}" y="${y}" width="${ow}" height="${hh}" fill="#fff" stroke="#3d8b37" stroke-width="3"/>`;
-    }
-    s += `<text x="${ox+ow/2}" y="${y+hh/2+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#333">${n}</text>`;
-    s += `<text x="${ox+ow+8}" y="${y+hh/2+5}" font-size="14" font-weight="700" fill="#fff">${fmt16(h)}</text>`;
+    s += text(ox+ow+8, y+hh/2+5, fmt16(row[0].h), '#fff', 14, 'start');
+    if(row.length>1) s += text(ox+ow/2, oy+oh+17, fmt16(row[0].w)+' wide each', '#fff', 14);
     y += hh;
-    if(i < units.length-1){ s += `<rect x="${ox}" y="${y}" width="${ow}" height="${mh}" fill="#3d8b37"/>`; y += mh; }
+    if(i < rows.length-1){ s += mull(ox, y, ow, mh); y += mh; }
   });
   svg.innerHTML = s;
 }
@@ -413,21 +358,19 @@ strip.addEventListener('click', e=>{
 
 /* events */
 ['w','h','setH','legH'].forEach(id=>$(id).addEventListener('input', update));
-document.querySelectorAll('#tiles button').forEach(b=>b.addEventListener('click',()=>{ S.lay = b.dataset.l; S.pick = null; S.sidePick = null; sync(); }));
+document.querySelectorAll('#tiles button').forEach(b=>b.addEventListener('click',()=>{ S.lay = b.dataset.l; sync(); }));
 document.querySelectorAll('#tbSeg button').forEach(b=>b.addEventListener('click',()=>{ S.tbSet = b.dataset.v; sync(); }));
 document.querySelectorAll('#shapeSeg button').forEach(b=>b.addEventListener('click',()=>{ S.shape = b.dataset.v; sync(); }));
-document.querySelectorAll('#pickSeg button').forEach(b=>b.addEventListener('click',()=>{ S.pick = b.dataset.v; sync(); }));
-document.querySelectorAll('#sidePickSeg button').forEach(b=>b.addEventListener('click',()=>{ S.sidePick = b.dataset.v; sync(); }));
 $('copy').addEventListener('click', async ()=>{
   if(!last) return;
-  const txt = last.map(([n,w,h,leg])=>`${n}: ${fmt16(w)} W x ${fmt16(h)} H` + (leg ? ` (legs ${fmt16(leg)} each side)` : '')).join('\n');
+  const txt = last.map(({n,w,h,leg})=>`${n}: ${fmt16(w)} W x ${fmt16(h)} H` + (leg ? ` (legs ${fmt16(leg)} each side)` : '')).join('\n');
   const b = $('copy');
   try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; } catch(e){ b.textContent = 'Copy blocked: select the sizes instead'; }
   setTimeout(()=>b.textContent = 'Copy sizes', 1800);
 });
 $('clear').addEventListener('click', ()=>{
   ['w','h','setH','legH'].forEach(id=>$(id).value='');
-  Object.assign(S, {lay:'tb', tbSet:'top', shape:'circle', archSet:'arch', pick:null, sidePick:null});
+  Object.assign(S, {lay:'tb', tbSet:'top', shape:'circle', archSet:'arch'});
   sync(); $('w').focus();
 });
 sync();

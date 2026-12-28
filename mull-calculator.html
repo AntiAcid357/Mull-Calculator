@@ -57,7 +57,7 @@ html{scroll-padding-top:110px}
 #bar span{color:var(--mute);font-weight:600}
 #bar b{font-size:19px;white-space:nowrap}
 #bar p{margin:0;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#bar p.bad{-webkit-line-clamp:3;color:var(--err);font-weight:700}
+#bar p.bad{-webkit-line-clamp:5;color:var(--err);font-weight:700}
 }
 /* Phones: same app, tighter layout. Boxes stay above 16px text so iPhones don't zoom in when typing. */
 @media(max-width:600px){
@@ -124,9 +124,9 @@ button{font-size:16px;min-height:46px}
 
 
   <div id="tbBox" class="field" hidden>
-    <span class="lbl" id="tbLbl">Which unit has the set height?</span>
+    <span class="lbl" id="tbLbl">How do you want to split the height?</span>
     <div class="seg" role="group" aria-labelledby="tbLbl" id="tbSeg">
-      <button data-v="top" aria-pressed="true">Unit 1</button><button data-v="bottom" aria-pressed="false">Unit 2</button><button data-v="even" aria-pressed="false">Even split</button>
+      <button data-v="even" aria-pressed="true">Even split</button><button data-v="top" aria-pressed="false">Set Unit 1</button><button data-v="bottom" aria-pressed="false">Set Unit 2</button>
     </div>
     <div class="hint">Unit 1 is on top. Unit 2 is on the bottom.</div>
   </div>
@@ -183,7 +183,7 @@ function fmt16(t){ /* t in sixteenths */
   return (neg?'-':'')+s+'"';
 }
 
-const S = {lay:'tb', tbSet:'top', shape:'circle', archSet:'arch'};
+const S = {lay:'tb', tbSet:'even', shape:'circle', archSet:'arch'};
 let last = null;
 
 function sync(){
@@ -227,7 +227,7 @@ function update(){
   if(!(w16>0 && h16>0)) return msg('Enter the opening width and height to see each unit\'s size.');
 
   /* units run top to bottom, then left to right. Splits are always exactly equal, so an odd 1/16" can't be split. */
-  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". Find the nearest 1/16": '+name+' '+(t-1>M+1 ? fmt16(t-1)+' or ' : '')+fmt16(t+1)+'.');
+  const oddSplit = (name,t) => err('Subtracting the mull in 1/16" will produce a 1/32". Find the nearest 1/16": '+name+' '+(t-1>M+1 ? fmt16(t-1)+' or ' : '')+fmt16(t+1)+'.'+(even ? ' Or set the height of Unit 1 or Unit 2.' : ''));
   let units = null, extra = '';
   const lower = S.lay==='arch2' ? 'Units 2 and 3' : 'Unit 2';
   if(S.lay==='tb'){
@@ -374,7 +374,7 @@ $('copy').addEventListener('click', async ()=>{
 });
 $('clear').addEventListener('click', ()=>{
   ['w','h','setH','legH'].forEach(id=>$(id).value='');
-  Object.assign(S, {lay:'tb', tbSet:'top', shape:'circle', archSet:'arch'});
+  Object.assign(S, {lay:'tb', tbSet:'even', shape:'circle', archSet:'arch'});
   sync(); $('w').focus();
 });
 sync();

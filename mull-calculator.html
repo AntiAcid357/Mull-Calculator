@@ -23,7 +23,7 @@ input[type=text]{width:100%;font:700 24px/1.2 system-ui,sans-serif;padding:10px 
 input:focus-visible,button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
 input.bad{border-color:var(--err)}
 .hint{font-size:14px;color:var(--mute);margin-top:4px}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 button{font:700 17px system-ui,sans-serif;border:2px solid var(--tape);background:var(--bg);color:var(--ink);border-radius:8px;min-height:52px;padding:8px 12px;cursor:pointer}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;font-size:16px;border-color:var(--rule)}
 .tile svg{width:68px;height:60px;fill:var(--glass);stroke:var(--tape);stroke-width:2.5}
@@ -74,8 +74,8 @@ label,.lbl{font-size:14px;margin-bottom:4px}
 input[type=text]{font-size:20px;padding:6px 10px;min-height:46px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;column-gap:10px}
 .pair .fracs{grid-column:1/-1}
-.tiles{gap:6px}
-.tile{min-height:74px;padding:6px 2px;gap:3px;font-size:13px;line-height:1.15}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tile{min-height:74px;padding:6px 2px;gap:3px;font-size:clamp(11.5px,3.4vw,13px);line-height:1.15}
 .tile svg{width:42px;height:37px}
 button{font-size:16px;min-height:46px}
 .seg{margin-bottom:4px}
@@ -107,6 +107,7 @@ button{font-size:16px;min-height:46px}
   <div class="tiles" id="tiles" role="group" aria-label="Layouts">
     <button class="tile" data-l="tb" aria-pressed="true"><svg viewBox="0 0 68 60"><rect x="12" y="6" width="44" height="22"/><rect x="12" y="32" width="44" height="22"/></svg>Top and bottom</button>
     <button class="tile" data-l="arch" aria-pressed="false"><svg viewBox="0 0 68 60"><path d="M12 26 A22 20 0 0 1 56 26 Z"/><rect x="12" y="26" width="44" height="28"/></svg>Circle or arch top</button>
+    <button class="tile" data-l="arch2" aria-pressed="false"><svg viewBox="0 0 68 60"><path d="M12 26 A22 20 0 0 1 56 26 Z"/><rect x="12" y="26" width="22" height="28"/><rect x="34" y="26" width="22" height="28"/></svg>Arch over two</button>
     <button class="tile" data-l="side" aria-pressed="false"><svg viewBox="0 0 68 60"><rect x="8" y="10" width="24" height="40"/><rect x="36" y="10" width="24" height="40"/></svg>Side by side</button>
   </div>
 
@@ -134,7 +135,7 @@ button{font-size:16px;min-height:46px}
     <div class="seg" role="group" aria-labelledby="shapeLbl" id="shapeSeg">
       <button data-v="circle" aria-pressed="true">Circle top</button><button data-v="ela" aria-pressed="false">Equal leg arch</button>
     </div>
-    <div class="hint" id="circleHint">The arch is half the width tall. The window below gets the rest.</div>
+    <div class="hint" id="circleHint">The arch is half the width tall. What's below gets the rest.</div>
     <div id="elaBox" hidden></div>
   </div>
 
@@ -196,10 +197,10 @@ let last = null;
 
 function sync(){
   document.querySelectorAll('#tiles button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.l===S.lay));
-  const side = S.lay==='side';
+  const side = S.lay==='side' || S.lay==='arch2';
   $('pickLbl').textContent = side ? 'The extra 1/16" goes to' : 'The extra 1/16" goes to';
   $('pickSeg').hidden = side; $('sidePickSeg').hidden = !side;
-  const tb = S.lay==='tb', even = tb && S.tbSet==='even', arch = S.lay==='arch', ela = arch && S.shape==='ela';
+  const tb = S.lay==='tb', even = tb && S.tbSet==='even', two = S.lay==='arch2', arch = S.lay==='arch' || two, ela = arch && S.shape==='ela';
   $('tbBox').hidden = !tb;
   $('archBox').hidden = !arch;
   $('legBox').hidden = !ela;
@@ -209,8 +210,8 @@ function sync(){
     $('setLbl').textContent = 'Height of the '+S.tbSet+' unit';
     $('setHint').textContent = 'The other unit gets the rest of the opening, after the 1/2" mull.';
   } else {
-    $('setLbl').textContent = 'Window below height';
-    $('setHint').textContent = 'Where the window below meets the arch. The arch piece gets the rest of the opening, after the 1/2" mull.';
+    $('setLbl').textContent = two ? 'Height of the windows below' : 'Window below height';
+    $('setHint').textContent = 'Where the '+(two ? 'windows below meet' : 'window below meets')+' the arch. The arch piece gets the rest of the opening, after the 1/2" mull.';
   }
   const press = (id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
   press('tbSeg', S.tbSet); press('shapeSeg', S.shape); press('pickSeg', S.pick||''); press('sidePickSeg', S.sidePick||'');
@@ -234,7 +235,7 @@ function update(){
   const w16 = W>0 ? to16(W) : 0, h16 = H>0 ? to16(H) : 0, sv = SV>0 ? to16(SV) : 0;
   const msg = (text, cls) => { out.innerHTML = '<div class="'+(cls||'check')+'">'+text+'</div>'; return show(null); };
   const err = text => msg(text, 'err');
-  $('pickBox').hidden = !((even && (h16-M)%2===1) || (S.lay==='side' && (w16-M)%2===1));
+  $('pickBox').hidden = !((even && (h16-M)%2===1) || ((S.lay==='side' || (S.lay==='arch2' && S.shape==='ela')) && (w16-M)%2===1));
   if(!(w16>0 && h16>0)) return msg('Enter the opening width and height to see each unit\'s size.');
 
   let units = null, extra = '';
@@ -278,6 +279,22 @@ function update(){
       + `<div class="check">Measured on site: total height ${fmt16(h16)}, window below ${fmt16(sv)}, total leg ${fmt16(lv)} (both sides). Leg = total leg ${fmt16(lv)} minus 1/2" mull minus window below ${fmt16(sv)}.</div>`;
   }
 
+  if(S.lay==='arch2'){
+    const [top, [, , bh]] = units, avail = w16 - M;
+    if(avail<2) return err('The 1/2" mull uses up the whole width. Check the width.');
+    const odd = avail % 2 === 1;
+    if(odd && !S.sidePick) return msg('Pick which window takes the extra 1/16" (below the sizes box).');
+    const base = Math.floor(avail/2), lw = base+(odd&&S.sidePick==='left'?1:0), rw = base+(odd&&S.sidePick==='right'?1:0);
+    units = [top, ['Left window',lw,bh], ['Right window',rw,bh]];
+    const okW = lw+M+rw===w16, okH = top[2]+M+bh===h16, mark = ok => ok ? '✓' : 'DOES NOT MATCH, do not order';
+    out.innerHTML = units.map(([n,w,h])=>`<div class="unit"><b>${n}</b><div class="size">${fmt16(w)}<small> W ×</small> ${fmt16(h)}<small> H</small></div></div>`).join('')
+      + extra
+      + (odd ? `<div class="check">${S.sidePick==='left'?'Left':'Right'} takes the extra 1/16" (your pick).</div>` : '')
+      + `<div class="check">Width check: ${fmt16(lw)} + 1/2" mull + ${fmt16(rw)} = ${fmt16(w16)} ${mark(okW)}</div>`
+      + `<div class="check">Height check: ${fmt16(top[2])} + 1/2" mull + ${fmt16(bh)} = ${fmt16(h16)} ${mark(okH)}</div>`;
+    last = units;
+    return show(units, w16, h16);
+  }
   if(S.lay==='side'){
     const sumW = units.reduce((a,u)=>a+u[1],0) + M;
     out.innerHTML = units.map(([n,w,h])=>`<div class="unit"><b>${n} window</b><div class="size">${fmt16(w)}<small> W ×</small> ${fmt16(h)}<small> H</small></div></div>`).join('')
@@ -331,8 +348,17 @@ function show(units, w16, h16, sideMode){
     svg.innerHTML = s;
     return;
   }
+  const label = (x,y,t) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${t}</text>`;
   units.forEach(([n,w,h], i) => {
     const hh = h*sc;
+    if(n==='Left window' || n==='Right window'){ /* two windows under an arch share one row */
+      const ww = (ow-mh)*w/(w16-M), x = n==='Left window' ? ox : ox+ow-ww;
+      s += `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" fill="#fff" stroke="#3d8b37" stroke-width="3"/>`;
+      s += `<text x="${x+ww/2}" y="${y+hh/2+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#333">${n.split(' ')[0]}</text>`;
+      if(n==='Left window') s += `<rect x="${ox+ww}" y="${y}" width="${mh}" height="${hh}" fill="#3d8b37"/>` + label(ox-34, oy+oh+16, 'L '+fmt16(w));
+      else s += label(ox+ow+34, oy+oh+16, 'R '+fmt16(w)) + `<text x="${ox+ow+8}" y="${y+hh/2+5}" font-size="14" font-weight="700" fill="#fff">${fmt16(h)}</text>`;
+      return;
+    }
     if(n==='Circle top'){
       s += `<path d="M${ox} ${y+hh} A${ow/2} ${hh} 0 0 1 ${ox+ow} ${y+hh} Z" fill="#fff" stroke="#3d8b37" stroke-width="3"/>`;
     } else if(n==='Equal leg arch'){

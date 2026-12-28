@@ -219,6 +219,7 @@ function sync(){
 }
 
 function update(){
+  markFracs();
   const out = $('results');
   const inputs = ['w','h','setH','legH'].map($).filter(el=>!el.closest('[hidden]'));
   inputs.forEach(el=>{
@@ -261,7 +262,7 @@ function update(){
     units = [['Top',w16,base+(odd&&S.pick==='top'?1:0)],['Bottom',w16,base+(odd&&S.pick==='bottom'?1:0)]];
     if(odd) extra = (S.pick==='top'?'Top':'Bottom')+' takes the extra 1/16" (your pick).';
   } else if(S.shape==='circle'){
-    if(w16 % 2) return err('Half of that width is not on a 1/16" mark, so the arch height can\'t be measured exactly. Change the width by 1/16".');
+    if(w16 % 2) return err('A circle top width can\'t end in a 1/16", because the arch is half the width tall. Use the nearest 1/8", or pick Equal leg arch.');
     const rise = w16/2, below = h16 - M - rise;
     if(below<=0) return err('The arch and the 1/2" mull use up the whole opening. Check the height.');
     units = [['Circle top',w16,rise],['Window below',w16,below]];
@@ -385,7 +386,12 @@ const isSize = el => el && el.matches && el.matches('#w,#h,#setH,#legH');
 function markFracs(){
   if(!fracEl) return;
   const x = parseIn(fracEl.value), k = x>0 ? Math.round((x - Math.floor(x))*16) : -1;
-  strip.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', fracEl.value.trim()!=='' && +b.dataset.k===k));
+  /* A circle top is half the width tall, so its width can't use odd sixteenths. */
+  const noSixteenths = fracEl.id==='w' && (S.lay==='arch' || S.lay==='arch2') && S.shape==='circle';
+  strip.querySelectorAll('button').forEach(b=>{
+    b.hidden = noSixteenths && +b.dataset.k%2===1;
+    b.setAttribute('aria-pressed', fracEl.value.trim()!=='' && +b.dataset.k===k);
+  });
 }
 function showFracs(el){
   fracEl = el;

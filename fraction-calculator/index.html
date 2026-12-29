@@ -5,18 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Fraction Calculator</title>
 <style>
-:root{--ink:#fff;--bg:#000;--mute:#bdbdbd;--rule:#333;--panel:#111;--tape:#3d8b37;--err:#ff8a80}
+:root{--ink:#fff;--bg:#000;--mute:#bdbdbd;--rule:#444;--panel:#111;--tape:#3d8b37;--hit:#7ddc74;--err:#ff8a80;--gap:clamp(4px,.8vmin,8px)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
-header{padding:14px 16px;border-bottom:4px solid var(--tape)}
-header h1{margin:0;font-size:24px;font-weight:800}
-header p{margin:4px 0 0;font-size:15px}
-main{max-width:760px;margin:0 auto;padding:14px 12px 30px}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
 
-.display{background:var(--panel);border:2px solid var(--tape);border-radius:10px;padding:10px 14px;margin-bottom:12px;text-align:right}
-#expr{min-height:44px;font-size:22px;color:var(--mute);display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap}
-#entry{min-height:96px;display:flex;justify-content:flex-end;align-items:center;gap:8px;font:800 48px/1 system-ui,sans-serif}
-#note{min-height:22px;font-size:16px;color:var(--mute)}
+/* The whole calculator is exactly one screen tall; the keys share whatever height is left */
+.app{height:100vh;height:100dvh;max-width:760px;max-height:1150px;margin:0 auto;padding:6px 8px 8px;display:grid;gap:var(--gap);
+  grid-template:"head" auto "disp" auto "keys" minmax(0,1fr) "ops" auto "bottom" auto / minmax(0,1fr)}
+header{grid-area:head;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{margin:0;font-size:18px;font-weight:800}
+header button{font-size:14px;min-height:36px;padding:0 12px}
+
+.display{grid-area:disp;background:var(--panel);border:2px solid var(--tape);border-radius:10px;padding:4px 12px;overflow:hidden}
+#expr,#entry{display:flex;justify-content:flex-end;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+#expr{height:clamp(24px,4vh,40px);font-size:clamp(17px,2.4vh,26px);color:var(--mute)}
+#entry{height:clamp(44px,8vh,92px);font-weight:800;font-size:clamp(34px,6vh,68px);line-height:1}
+#note{min-height:20px;font-size:14px;line-height:20px;color:var(--mute);text-align:right}
 #note.err{color:var(--err);font-weight:700}
 
 /* A number shown as whole + stacked fraction */
@@ -25,34 +31,50 @@ main{max-width:760px;margin:0 auto;padding:14px 12px 30px}
 .fr span{min-width:1.2em;text-align:center}
 .fr span:first-child{border-bottom:.1em solid currentColor;padding-bottom:.05em}
 .fr span:last-child{padding-top:.05em}
-.fr .blank{color:#555}
+.fr .blank{color:#777}
 
-.lbl{font-size:14px;color:var(--mute);font-weight:700;margin:0 0 6px;text-align:center}
-button{font:700 24px system-ui,sans-serif;border:2px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;min-height:50px;padding:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-button:active{background:#222}
-button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
-.erase{font-size:16px;border-color:var(--err);color:var(--err)}
+button{font:700 22px/1 system-ui,sans-serif;border:2px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:background-color .35s,color .35s,border-color .35s}
+button:focus-visible{outline:3px solid var(--tape);outline-offset:1px}
 
-.keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
-.box{border:2px solid var(--tape);border-radius:10px;padding:8px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.whole{display:flex;flex-direction:column}
-.grid button{aspect-ratio:1/1;min-height:0;font-size:28px}
-.whole .grid .zero{grid-column:1/-1;aspect-ratio:3/1}
-.bar{height:4px;background:var(--ink);border-radius:2px;margin:8px 4px}
-.erase{min-height:72px;margin-top:8px;width:100%;font-size:22px}
+.keys{grid-area:keys;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap)}
+.box{border:2px solid var(--tape);border-radius:10px;padding:var(--gap);display:flex;flex-direction:column;min-height:0}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
+.grid button{font-size:clamp(18px,3.2vh,34px)}
+.grid .zero{grid-column:1/-1}
+.lbl{grid-column:span 2;align-self:center;text-align:center;font-size:clamp(13px,1.8vh,19px);line-height:1.15;color:var(--mute);font-weight:700}
+.bar{flex:none;height:4px;background:var(--ink);border-radius:2px;margin:var(--gap) 2px}
 
-.ops button,.bottom button{min-height:76px}
-.ops button{min-height:100px;font-size:40px}
-.ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
-.op{border-color:var(--tape);font-size:30px}
+.ops{grid-area:ops;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+.bottom{grid-area:bottom;display:grid;grid-template-columns:1fr 2fr;gap:var(--gap)}
+.ops button,.bottom button{height:clamp(40px,7vh,84px)}
+.op{border-color:var(--tape);font-size:clamp(26px,4vh,40px)}
 .op[aria-pressed=true]{background:var(--tape)}
-.bottom{display:grid;grid-template-columns:1fr 2fr;gap:8px}
-.eq{background:var(--tape);border-color:var(--tape);color:#fff;font-size:30px}
-.clr{border-color:var(--err);color:var(--err)}
+.eq{background:var(--tape);border-color:var(--tape);font-size:clamp(26px,4vh,40px)}
+.grid .erase,.clr{border-color:var(--err);color:var(--err)}
 
-.tape{margin-top:18px}
-.tape .lbl{text-align:left}
+/* Color press: lights up at once, then fades */
+button.hit{background:var(--hit);border-color:var(--hit);color:#000;transition:none}
+.grid .erase.hit,.clr.hit{background:var(--err);border-color:var(--err);color:#000}
+
+/* Sideways: display and operators on the left, number pads on the right */
+@media (orientation:landscape){
+  .app{max-width:1180px;max-height:900px;grid-template:"head keys" auto "disp keys" minmax(0,1fr) "ops keys" auto "bottom keys" auto / minmax(0,2fr) minmax(0,3fr)}
+  .display{display:flex;flex-direction:column;justify-content:center}
+  .ops button,.bottom button{height:clamp(44px,14vh,110px)}
+}
+/* Phone sideways: too short to stack the two fraction pads, so they sit side by side */
+@media (orientation:landscape) and (max-height:540px){
+  .app{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  .keys{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  .fracs{flex-direction:row}
+  .bar{width:4px;height:auto;margin:2px var(--gap)}
+  .grid button{font-size:20px}
+}
+
+.tape{position:fixed;inset:0;z-index:1;background:var(--bg);overflow:auto}
+.tape>div{max-width:760px;margin:0 auto;padding:6px 12px 20px}
+.tape .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;color:var(--mute);font-weight:700}
+.tape .top button{font-size:14px;min-height:36px;padding:0 12px}
 .tape ol{list-style:none;margin:0;padding:0}
 .tape li{border-top:1px solid var(--rule);padding:8px 2px;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
 .tape li .q{color:var(--mute);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -61,11 +83,11 @@ button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Fraction Calculator</h1>
-  <p>Type the whole number on the left and the fraction on the right: top number, then bottom number. Any fraction works.</p>
-</header>
-<main>
+<div class="app">
+  <header>
+    <h1>Fraction Calculator</h1>
+    <button type="button" id="openHist">Past answers</button>
+  </header>
   <div class="display" aria-live="polite">
     <div id="expr"></div>
     <div id="entry"></div>
@@ -74,37 +96,33 @@ button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
 
   <div class="keys">
     <div class="box whole">
-      <div class="lbl">Whole number</div>
-      <div class="grid" data-pad="whole"></div>
-      <button class="erase" data-erase="whole">Erase</button>
+      <div class="grid" data-pad="whole"><div class="lbl">Whole number</div><button type="button" class="erase" data-erase="whole" aria-label="Erase last digit of whole number">X</button></div>
     </div>
     <div class="box fracs">
-      <div class="lbl">Top of fraction</div>
-      <div class="grid" data-pad="top"></div>
-      <button class="erase" data-erase="top">Erase top</button>
+      <div class="grid" data-pad="top"><div class="lbl">Top of fraction</div><button type="button" class="erase" data-erase="top" aria-label="Erase last digit of top number">X</button></div>
       <div class="bar" aria-hidden="true"></div>
-      <div class="lbl">Bottom of fraction</div>
-      <div class="grid" data-pad="bot"></div>
-      <button class="erase" data-erase="bot">Erase bottom</button>
+      <div class="grid" data-pad="bot"><div class="lbl">Bottom of fraction</div><button type="button" class="erase" data-erase="bot" aria-label="Erase last digit of bottom number">X</button></div>
     </div>
   </div>
 
   <div class="ops">
-    <button class="op" data-op="+" aria-label="Add">+</button>
-    <button class="op" data-op="-" aria-label="Subtract">−</button>
-    <button class="op" data-op="*" aria-label="Multiply">×</button>
-    <button class="op" data-op="/" aria-label="Divide">÷</button>
+    <button type="button" class="op" data-op="+" aria-label="Add">+</button>
+    <button type="button" class="op" data-op="-" aria-label="Subtract">−</button>
+    <button type="button" class="op" data-op="*" aria-label="Multiply">×</button>
+    <button type="button" class="op" data-op="/" aria-label="Divide">÷</button>
   </div>
   <div class="bottom">
-    <button class="clr" id="clear">Clear</button>
-    <button class="eq" id="eq">=</button>
+    <button type="button" class="clr" id="clear">Clear</button>
+    <button type="button" class="eq" id="eq" aria-label="Equals">=</button>
   </div>
+</div>
 
-  <section class="tape">
-    <div class="lbl">Past answers (tap one to use it)</div>
+<section class="tape" id="tape" hidden>
+  <div>
+    <div class="top"><span>Past answers (tap one to use it)</span><button type="button" id="closeHist">Back</button></div>
     <ol id="hist"><li class="empty">None yet</li></ol>
-  </section>
-</main>
+  </div>
+</section>
 
 <script>
 /* All math is exact: every value is a fraction {n,d}. Nothing is rounded. */
@@ -162,11 +180,21 @@ function entryValue(){
   return {v:R(w*(+E.bot) + (+E.top), +E.bot)};
 }
 
+/* Shrink a long number until it fits its line */
+function fit(el){
+  el.style.fontSize = '';
+  let px = parseFloat(getComputedStyle(el).fontSize);
+  while(el.firstElementChild && px > 9 && [...el.children].reduce((w,c)=>w+c.offsetWidth+6, 0) > el.clientWidth) el.style.fontSize = --px+'px';
+}
+const fitAll = () => { fit($('expr')); fit($('entry')); };
+addEventListener('resize', fitAll);
+
 function render(note, isErr){
   $('entry').innerHTML = (empty() && shown) ? valHTML(shown) : numHTML(E.whole, E.top, E.bot, false);
   $('expr').innerHTML = acc ? valHTML(acc)+' <span>'+SYM[op]+'</span>' : '';
   document.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed', String(!!op && b.dataset.op===op && empty())));
   const n = $('note'); n.textContent = note||''; n.className = isErr ? 'err' : '';
+  fitAll();
 }
 
 function equals(){
@@ -187,13 +215,23 @@ function drawHist(){
   hist.forEach(h=>{
     const li = document.createElement('li'); li.tabIndex = 0; li.setAttribute('role','button');
     li.innerHTML = '<span class="q">'+h.q+'</span><b>'+valHTML(h.v)+'</b>';
-    li.onclick = () => { acc=null; op=null; reset(); shown=h.v; render(nearest16(h.v)); };
+    li.onclick = () => { $('tape').hidden=true; acc=null; op=null; reset(); shown=h.v; render(nearest16(h.v)); };
     ol.appendChild(li);
   });
 }
 
+/* Color press: light up the button that was touched, long enough to see it */
+function flash(b){
+  b.classList.add('hit'); clearTimeout(b.hitTimer);
+  b.hitTimer = setTimeout(()=>b.classList.remove('hit'), 180);
+}
+document.addEventListener('pointerdown', e=>{ const b = e.target.closest('button'); if(b) flash(b); });
+
 document.addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
+  if(e.detail===0) flash(b); /* pressed from a keyboard */
+  if(b.id==='openHist'){ $('tape').hidden=false; return; }
+  if(b.id==='closeHist'){ $('tape').hidden=true; return; }
   if(b.dataset.key){
     const f = b.dataset.key;
     if(empty()) shown = null;
